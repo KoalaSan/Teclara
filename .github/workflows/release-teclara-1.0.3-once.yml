@@ -1,0 +1,247 @@
+name: Publish reviewed Teclara v1.0.3 (one use)
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-teclara-1.0.3-once.yml']
+
+permissions:
+  contents: read
+
+# Serialize with the ordinary manual release workflow, rather than compete with it.
+concurrency:
+  group: teclara-release
+  cancel-in-progress: false
+
+env:
+  TAG: v1.0.3
+  EXPECTED_COMMIT: 22e5fa43d7e366a069775492ce1e7c04ff9b2141
+  PREVIOUS_TAG: v1.0.2
+
+jobs:
+  build:
+    if: github.repository == 'KoalaSan/Teclara' && github.ref == 'refs/heads/main' && github.event.before == '22e5fa43d7e366a069775492ce1e7c04ff9b2141'
+    runs-on: ubuntu-latest
+    environment: teclara-signing
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Require this sole workflow addition on the physically tested source
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = "$EXPECTED_COMMIT"
+          test "$(git diff --name-only "$EXPECTED_COMMIT" HEAD)" = '.github/workflows/release-teclara-1.0.3-once.yml'
+          git checkout --detach "$EXPECTED_COMMIT"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"
+          grep -Fx '        versionCode = 4' app/build.gradle.kts
+          grep -Fx '        versionName = "1.0.3"' app/build.gradle.kts
+          echo "HCBOARD_COMMIT=$EXPECTED_COMMIT" >> "$GITHUB_ENV"
+          python3 scripts/check-suite.py
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-disabled: true
+      - name: Prepare required Android SDK and test exact application source
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-37.0' 'build-tools;37.0.0'
+          ./gradlew :app:checkDependencyLicences :app:testDebugUnitTest :app:lintRelease --no-daemon
+      - name: Sign with the pre-existing stable key and stage exact release assets
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          HCBOARD_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          HCBOARD_RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          HCBOARD_RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          EXPECTED_SIGNER_SHA256: ${{ vars.RELEASE_SIGNER_SHA256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for required in RELEASE_KEYSTORE_BASE64 HCBOARD_RELEASE_KEYSTORE_PASSWORD HCBOARD_RELEASE_KEY_ALIAS HCBOARD_RELEASE_KEY_PASSWORD EXPECTED_SIGNER_SHA256; do
+            test -n "${!required}" || { echo "::error::Missing required signing configuration: $required"; exit 1; }
+          done
+          umask 077
+          temporary="$(mktemp -d "$RUNNER_TEMP/teclara-v103-signing.XXXXXXXX")"
+          trap 'rm -rf "$temporary"' EXIT
+          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$temporary/release.keystore"
+          unset RELEASE_KEYSTORE_BASE64
+          export HCBOARD_RELEASE_KEYSTORE="$temporary/release.keystore"
+          ./gradlew :app:assembleRelease --no-daemon
+          unset HCBOARD_RELEASE_KEYSTORE HCBOARD_RELEASE_KEYSTORE_PASSWORD HCBOARD_RELEASE_KEY_ALIAS HCBOARD_RELEASE_KEY_PASSWORD
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          apk="app/build/outputs/apk/release/app-release.apk"
+          test -s "$apk"
+          mkdir -p release
+          target="release/Teclara-${TAG}.apk"
+          cp "$apk" "$target"
+          "$tools/apksigner" verify --print-certs "$target" > release/signing-verification.txt
+          "$tools/aapt2" dump badging "$target" > release/package-badging.txt
+          ! grep -q '^application-debuggable' release/package-badging.txt
+          ! grep -q 'CN=Android Debug' release/signing-verification.txt
+          grep -F "package: name='es.koalasan.teclara' versionCode='4' versionName='1.0.3'" release/package-badging.txt
+          python3 scripts/stage-update.py "$target" release/package-badging.txt release/signing-verification.txt "$EXPECTED_SIGNER_SHA256" "$TAG"
+          printf '%s\n' "$EXPECTED_COMMIT" > release/source-commit.txt
+      - name: Save staged verified APK and metadata, not publication
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-files
+          path: release/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    if: github.repository == 'KoalaSan/Teclara' && github.ref == 'refs/heads/main' && github.event.before == '22e5fa43d7e366a069775492ce1e7c04ff9b2141'
+    needs: build
+    runs-on: ubuntu-latest
+    environment: teclara-production
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 22e5fa43d7e366a069775492ce1e7c04ff9b2141
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-files
+          path: release
+      - name: Verify unchanged main, no tag collision, prior stable and both signing identities
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SIGNER_SHA256: ${{ vars.RELEASE_SIGNER_SHA256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"
+          test "$(gh api repos/KoalaSan/Teclara/git/ref/heads/main --jq .object.sha)" = "$GITHUB_SHA"
+          export PREVIOUS="$RUNNER_TEMP/teclara-v102"
+          mkdir -p "$PREVIOUS"
+          # Fail closed on any error except the expected 404 for an absent tag/release.
+          python3 - <<'PY'
+          import json, os, urllib.error, urllib.request
+          repo = 'https://api.github.com/repos/KoalaSan/Teclara'
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+          opener = urllib.request.build_opener(NoRedirect())
+          def api(path, absent=False):
+              req = urllib.request.Request(repo+path, headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json','User-Agent':'Teclara-release-verification'})
+              try:
+                  with opener.open(req, timeout=30) as f:
+                      result = json.load(f)
+              except urllib.error.HTTPError as e:
+                  if absent and e.code == 404:
+                      return None
+                  raise
+              if absent:
+                  raise SystemExit('Refusing to overwrite an existing v1.0.3 ref or release')
+              return result
+          tag = os.environ['TAG']
+          api('/git/ref/tags/'+tag, absent=True)
+          api('/releases/tags/'+tag, absent=True)
+          prev = api('/releases/latest')
+          assert prev['tag_name']=='v1.0.2' and not prev['draft'] and not prev['prerelease']
+          # Confirm exact APK digest; manifest bytes are independently checked against the
+          # actual API digest (saved below) and exact package/version fields.
+          assets={a['name']:a for a in prev['assets'] if a['state']=='uploaded'}
+          assert assets['Teclara-v1.0.2.apk']['digest']=='sha256:e2fb49f72800e41db38d8578105b09763e627f677c49c9ced6ced8dbfaa35afb'
+          assert assets['update.json']['digest']=='sha256:6b3b561b784f55ef34043dd5b5868131dc285d75dd8d4edd1894584480986d1a'
+          for name in ('Teclara-v1.0.2.apk','update.json'):
+              assert assets[name]['browser_download_url']=='https://github.com/KoalaSan/Teclara/releases/download/v1.0.2/'+name
+          PY
+          gh release download "$PREVIOUS_TAG" --repo "$GITHUB_REPOSITORY" --pattern 'Teclara-v1.0.2.apk' --pattern update.json --dir "$PREVIOUS"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'build-tools;37.0.0'
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          apk="release/Teclara-${TAG}.apk"
+          "$tools/apksigner" verify --print-certs "$PREVIOUS/Teclara-v1.0.2.apk" > "$PREVIOUS/signature.txt"
+          "$tools/aapt2" dump badging "$PREVIOUS/Teclara-v1.0.2.apk" > "$PREVIOUS/badging.txt"
+          "$tools/apksigner" verify --print-certs "$apk" > /tmp/teclara-signature.txt
+          "$tools/aapt2" dump badging "$apk" > /tmp/teclara-badging.txt
+          ! grep -q '^application-debuggable' /tmp/teclara-badging.txt
+          ! grep -q 'CN=Android Debug' /tmp/teclara-signature.txt
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, re
+          from runpy import run_path
+          prior=pathlib.Path(os.environ['PREVIOUS'])
+          digest=lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
+          assert digest(prior/'update.json')=='6b3b561b784f55ef34043dd5b5868131dc285d75dd8d4edd1894584480986d1a'
+          prev=json.loads((prior/'update.json').read_text())
+          assert prev=={'packageName':'es.koalasan.teclara','versionCode':3,'versionName':'1.0.2','apkName':'Teclara-v1.0.2.apk','sha256':'e2fb49f72800e41db38d8578105b09763e627f677c49c9ced6ced8dbfaa35afb'}
+          assert digest(prior/prev['apkName'])==prev['sha256']
+          assert "package: name='es.koalasan.teclara' versionCode='3' versionName='1.0.2'" in (prior/'badging.txt').read_text()
+          pin=os.environ['EXPECTED_SIGNER_SHA256'].lower().replace(':','')
+          assert re.fullmatch('[a-f0-9]{64}',pin)
+          fingerprints=lambda p: [x.lower() for x in re.findall(r'certificate SHA-256 digest: ([0-9a-fA-F]+)',p.read_text())]
+          assert fingerprints(prior/'signature.txt')==[pin]==fingerprints(pathlib.Path('/tmp/teclara-signature.txt'))
+          helpers=run_path('scripts/check-publication.py')
+          meta=helpers['verify_local']('release/Teclara-v1.0.3.apk',os.environ['TAG'],os.environ['EXPECTED_COMMIT'],pin,'/tmp/teclara-signature.txt','/tmp/teclara-badging.txt')
+          assert meta['versionCode']==4 and meta['versionName']=='1.0.3'
+          print('Prior public APK and new candidate share the pinned stable certificate; exact package/version/digests verified.')
+          PY
+      - name: Create exact tag and run normal publication verification
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SIGNER_SHA256: ${{ vars.RELEASE_SIGNER_SHA256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/KoalaSan/Teclara/git/ref/heads/main --jq .object.sha)" = "$GITHUB_SHA"
+          # POST only creates; existing tags fail, never overwrite.
+          gh api --method POST repos/KoalaSan/Teclara/git/refs -f "ref=refs/tags/$TAG" -f "sha=$EXPECTED_COMMIT" --jq .object.sha
+          # Apply the original publication verifier with the actual prior manifest fetched
+          # from GitHub Releases and verified above. No unauthenticated CDN quota dependency
+          # and no token sent to asset/CDN redirects.
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, urllib.error, urllib.request
+          from runpy import run_path
+          helpers=run_path('scripts/check-publication.py')
+          tag=os.environ['TAG']
+          source=os.environ['EXPECTED_COMMIT']
+          pin=os.environ['EXPECTED_SIGNER_SHA256']
+          meta=helpers['verify_local']('release/Teclara-v1.0.3.apk',tag,source,pin,'/tmp/teclara-signature.txt','/tmp/teclara-badging.txt')
+          assert meta['versionCode']==4 and meta['versionName']=='1.0.3'
+          expected='6b3b561b784f55ef34043dd5b5868131dc285d75dd8d4edd1894584480986d1a'
+          prior=pathlib.Path(os.environ['RUNNER_TEMP'])/'teclara-v102'/'update.json'
+          data=prior.read_bytes()
+          assert hashlib.sha256(data).hexdigest()==expected
+          opener=urllib.request.build_opener(helpers['NoRedirect']())
+          def api(path, missing=False):
+              req=urllib.request.Request(helpers['API']+path,headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json','User-Agent':'Teclara-release-verification'})
+              try:
+                  with opener.open(req,timeout=30) as f:
+                      result=json.loads(f.read(1_048_576))
+              except urllib.error.HTTPError as e:
+                  if missing and e.code==404:
+                      return None
+                  raise
+              if path=='/releases/latest':
+                  assert result['tag_name']=='v1.0.2' and not result['draft'] and not result['prerelease']
+                  assets=[a for a in result['assets'] if a['name']=='update.json' and a['state']=='uploaded']
+                  assert len(assets)==1 and assets[0]['digest']=='sha256:'+expected
+              return result
+          def public_json(url):
+              assert url=='https://github.com/KoalaSan/Teclara/releases/download/v1.0.2/update.json'
+              return json.loads(data)
+          helpers['verify_remote'](meta,tag,source,api,public_json)
+          print('Normal publication checks passed: exact tag, signer, package, digest and increasing version.')
+          PY
+      - name: Publish stable release and in-app update metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/KoalaSan/Teclara/git/ref/heads/main --jq .object.sha)" = "$GITHUB_SHA"
+          test "$(gh api "repos/KoalaSan/Teclara/git/ref/tags/$TAG" --jq .object.sha)" = "$EXPECTED_COMMIT"
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
+            --title "Teclara $TAG" \
+            --notes "Nuevo icono adaptativo y soporte de iconos temáticos. El engranaje permanece visible al plegar la barra o al mostrar sugerencias y abre los ajustes completos. Validado con 719 pruebas unitarias, lint y pulsaciones reales en Android 15 (ambos lados). Se conservan las funciones de idioma, traducción y portapapeles." \
+            "release/Teclara-${TAG}.apk" release/update.json release/SHA256SUMS.txt release/source-commit.txt
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName,url,isDraft,isPrerelease,assets
