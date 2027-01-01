@@ -26,8 +26,10 @@ concurrency:
 
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     name: Verify and stage signed release
     runs-on: ubuntu-latest
+    environment: teclara-signing
     env:
       TAG: ${{ inputs.tag }}
       EXPECTED_COMMIT: ${{ inputs.expected_commit }}
@@ -113,7 +115,7 @@ jobs:
           path: release/
           if-no-files-found: error
   publish:
-    if: ${{ inputs.publish }}
+    if: inputs.publish && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     environment: teclara-production
