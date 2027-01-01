@@ -35,7 +35,7 @@ El APK debug es una instalación independiente y no se actualiza al paquete esta
 
 ## Privacidad e informes
 
-La escritura, los diccionarios, las sugerencias y las macros se procesan en el dispositivo. El permiso de Internet está presente en la app para que Ajustes consulte sus releases HTTPS; no se llama al actualizador desde el servicio de teclado. No incluye analítica ni cuenta de usuario.
+La escritura, los diccionarios, las sugerencias y las macros se procesan en el dispositivo. Las actualizaciones de APK consultan exclusivamente GitHub desde Ajustes; no se llama al actualizador desde el servicio de teclado. El traductor opcional tiene conexión independiente para descargar los modelos de idioma. No requiere cuenta ni analítica propia. El traductor opcional ML Kit procesa el texto localmente y descarga modelos por Wi-Fi; Google puede recibir métricas técnicas. El historial de portapapeles es opcional, cifrado y local, con 30 entradas y caducidad de 24 horas.
 
 Desde **Ajustes → Acerca de → Reportar un problema** puedes preparar y revisar un informe voluntario. Los resúmenes técnicos locales son opcionales; no se incluyen texto escrito, contraseñas, contenidos del portapapeles ni mensajes de excepciones. El usuario decide si abre y publica un informe de GitHub, que puede ser público. Nada se envía automáticamente.
 
