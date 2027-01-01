@@ -277,8 +277,8 @@ android {
         applicationId = "es.koalasan.teclara"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 3
-        versionName = "1.0.2"
+        versionCode = 4
+        versionName = "1.0.3"
         // The commit a build came from, for the diagnostics on the settings screen. CI sets
         // HCBOARD_COMMIT (a pull request's head, not GitHub's merge commit); anything that is not
         // a full hash, including no variable at all, reads "local build". Checked, because it is
