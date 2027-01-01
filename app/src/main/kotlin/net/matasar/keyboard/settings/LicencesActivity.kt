@@ -77,6 +77,7 @@ private fun LicencesScreen() {
                 RawText(R.raw.license)
                 Heading(R.string.licences_bsd)
                 RawText(R.raw.bsd_3_clause)
+                RawText(R.raw.translation_licences)
             }
         }
     }

@@ -189,7 +189,7 @@ abstract class GenerateDependencyLicences : DefaultTask() {
         const val MAX_PARENTS = 5
 
         /** Every licence the screen carries the text of (res/raw, from licences/ and the root). */
-        val KNOWN_LICENCES = setOf("Apache License 2.0", "BSD 3-Clause")
+        val KNOWN_LICENCES = setOf("Apache License 2.0", "BSD 3-Clause", "ML Kit Terms of Service", "Android Software Development Kit License")
 
         /** Fewer modules than this under one licence are named one by one rather than as a family. */
         const val FAMILY_MINIMUM = 3
@@ -277,8 +277,8 @@ android {
         applicationId = "es.koalasan.teclara"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.0.2"
         // The commit a build came from, for the diagnostics on the settings screen. CI sets
         // HCBOARD_COMMIT (a pull request's head, not GitHub's merge commit); anything that is not
         // a full hash, including no variable at all, reads "local build". Checked, because it is
@@ -360,6 +360,7 @@ dependencies {
     implementation(libs.androidx.window)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
+    implementation("com.google.mlkit:translate:17.0.3")
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)

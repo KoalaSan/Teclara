@@ -1,0 +1,7 @@
+Google ML Kit Translation 17.0.3 and Android SDK libraries
+
+ML Kit Terms of Service and privacy: https://developers.google.com/ml-kit/terms
+Translation attribution requirements: https://developers.google.com/ml-kit/language/translation/translation-terms
+Android Software Development Kit License: https://developer.android.com/studio/terms.html
+
+Text translation is executed on the device. Language model download requires network connectivity; Google ML Kit may collect technical performance and usage metrics as described in its privacy terms. User text and resulting translations are processed on-device. Translation requests are explicit and never sent automatically by Teclara.
