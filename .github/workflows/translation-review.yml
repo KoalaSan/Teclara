@@ -1,0 +1,33 @@
+name: Review ML Kit translation
+on:
+  push:
+    branches: [suite/translator-mlkit]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install 'platforms;android-37.0' 'build-tools;37.0.0'
+      - name: Generate exact dependency notices
+        run: ./gradlew :app:generateDependencyLicences --no-daemon
+      - name: Test and compile translation
+        run: ./gradlew :app:checkDependencyLicences :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: translation-review
+          path: |
+            app/src/main/res/raw/dependencies.txt
+            app/build/reports/
+            app/build/test-results/
+          retention-days: 7
