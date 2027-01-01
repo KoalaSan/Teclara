@@ -878,10 +878,12 @@ class KeyboardService : InputMethodService(), LifecycleOwner, ViewModelStoreOwne
     override fun openSettings() {
         controller.settingsSheetOpen = false
         controller.clipboardSheetOpen = false
-        requestHideSelf(0)
+        // Launch while this user-tapped IME is still visible; hiding it first can put the
+        // activity start behind Android's background-activity policy before the Intent arrives.
         startActivity(
             Intent(this, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
+        requestHideSelf(0)
     }
 
     override fun hideKeyboard() {
