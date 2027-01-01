@@ -63,6 +63,12 @@ interface ToolbarActions {
     fun toggleSuggestInApp()
     fun toggleToolbarAlwaysShown()
     fun toggleNumberRow()
+    fun enableClipboardHistory(enabled: Boolean) {}
+    fun removeClipboardEntry(text: String) {}
+    fun clearClipboardHistory() {}
+    fun pasteHistory(text: String) {}
+    fun pasteCurrentClipboard() {}
+    fun translationInput(): String? = null
     fun pasteClipboard()
     fun startVoiceInput()
     fun openSettings()
@@ -191,7 +197,7 @@ private fun ToolbarItem(
 ) {
     when (id) {
         ToolbarButtonId.SETTINGS -> ToolbarButton(R.drawable.ic_settings, "Settings", active = settingsSheetOpen, haptics = haptics) {
-            actions.toggleSettingsSheet()
+            actions.openSettings()
         }
         ToolbarButtonId.PASSWORDS -> ToolbarButton(R.drawable.ic_key, "Password manager", active = sheetOpen, haptics = haptics) {
             actions.toggleManagerSheet()
@@ -202,7 +208,7 @@ private fun ToolbarItem(
         ToolbarButtonId.VOICE -> ToolbarButton(R.drawable.ic_mic, "Voice input", haptics = haptics) {
             actions.startVoiceInput()
         }
-        ToolbarButtonId.PASTE -> ToolbarButton(R.drawable.ic_clipboard, "Paste", haptics = haptics) {
+        ToolbarButtonId.PASTE -> ToolbarButton(R.drawable.ic_clipboard, androidx.compose.ui.res.stringResource(R.string.clipboard_title), haptics = haptics) {
             actions.pasteClipboard()
         }
         ToolbarButtonId.HIDE -> ToolbarButton(R.drawable.ic_keyboard_hide, "Hide keyboard", haptics = haptics) {

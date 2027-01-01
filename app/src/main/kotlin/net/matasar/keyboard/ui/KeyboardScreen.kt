@@ -94,6 +94,8 @@ fun KeyboardScreen(
     hinge: ClosedFloatingPointRange<Float>? = null,
     /** What the macro sheet lists. */
     macros: List<Macro> = emptyList(),
+    clipboardHistoryEnabled: Boolean = false,
+    clipboardEntries: List<String> = emptyList(),
 ) {
     val colors = LocalKeyboardColors.current
     val popups = remember { PopupState() }
@@ -157,6 +159,12 @@ fun KeyboardScreen(
             }
         }
         PopupLayer(popups)
+        if (controller.clipboardSheetOpen && !controller.passwordField) {
+            Box(modifier = Modifier.matchParentSize().padding(top = PopupMetrics.overhang + Dimens.toolbarHeight)) {
+                ClipboardToolsSheet(clipboardHistoryEnabled, clipboardEntries, actions,
+                    onDismiss = { controller.clipboardSheetOpen = false }, sidePadding = room)
+            }
+        }
         if (controller.languageSheetOpen) {
             Box(
                 modifier = Modifier

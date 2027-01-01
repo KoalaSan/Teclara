@@ -321,4 +321,25 @@
     <string name="a11y_layer_letters">Letters, %1$s</string>
     <string name="settings_report_problem">Report a problem</string>
     <string name="settings_report_hint">Review your optional report before opening a GitHub draft. Never include private typed text. Reports may be public; nothing is sent automatically.</string>
+    <string name="clipboard_title">Clipboard</string>
+    <string name="clipboard_enable">Save clipboard history</string>
+    <string name="clipboard_retention">Up to 30 entries for 24 hours, encrypted on this device. Sensitive items are not saved.</string>
+    <string name="clipboard_paste_current">Paste now</string>
+    <string name="clipboard_clear">Clear history</string>
+    <string name="clipboard_delete">Delete entry</string>
+    <string name="clipboard_empty">No saved text. Copy text to start your history.</string>
+    <string name="clipboard_close">Close</string>
+    <string name="clipboard_translate">Translate</string>
+    <string name="clipboard_history">History</string>
+    <string name="translate_use_copy">Use selected or copied text</string>
+    <string name="translate_no_text">Select or copy text first. Sensitive content is excluded.</string>
+    <string name="translate_from">From</string>
+    <string name="translate_to">To</string>
+    <string name="translate_action">Translate now</string>
+    <string name="translate_download">Downloading language models or translating…</string>
+    <string name="translate_failed">Could not translate. Connect to Wi-Fi to download the language models and try again.</string>
+    <string name="translate_notice">Translation runs on your device. Google ML Kit downloads models over Wi-Fi and may send technical usage metrics, but not the translated text.</string>
+    <string name="translate_paste">Paste translation</string>
+    <string name="translate_same">Choose different languages</string>
+    <string name="clipboard_disable">Stop saving</string>
 </resources>

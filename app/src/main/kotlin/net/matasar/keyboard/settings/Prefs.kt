@@ -217,6 +217,9 @@ internal object MigrateVoiceInputToToolbar : DataMigration<Preferences> {
 class Prefs(private val context: Context) {
 
     val settings: Flow<Settings> = context.dataStore.data.map { p ->
+        val defaultLanguages = defaultEnabledLanguages()
+        val languages = p[ENABLED_LANGUAGES]?.takeIf { it.isNotEmpty() } ?: defaultLanguages
+        val current = p[CURRENT_LANGUAGE]?.takeIf { it in languages } ?: defaultCurrentLanguage(languages)
         Settings(
             heightScale = p[HEIGHT_SCALE] ?: 1f,
             widthScale = (p[WIDTH_SCALE] ?: 1f).coerceIn(0.7f, 1f),
@@ -252,8 +255,8 @@ class Prefs(private val context: Context) {
             returnToLetters = p[RETURN_TO_LETTERS] ?: false,
             glide = p[GLIDE] ?: true,
             glideTrail = p[GLIDE_TRAIL] ?: true,
-            enabledLanguages = p[ENABLED_LANGUAGES]?.takeIf { it.isNotEmpty() } ?: defaultEnabledLanguages(),
-            currentLanguage = p[CURRENT_LANGUAGE] ?: Settings.DEFAULT_LANGUAGE,
+            enabledLanguages = languages,
+            currentLanguage = current,
             ruBulgarianVocabulary = p[RU_BULGARIAN_VOCABULARY] ?: false,
             bulgarianLayout = p[BULGARIAN_LAYOUT]?.let { runCatching { BulgarianLayout.valueOf(it) }.getOrNull() } ?: BulgarianLayout.PHONETIC,
             portugueseSpelling = p[PORTUGUESE_SPELLING]?.let { runCatching { PortugueseSpelling.valueOf(it) }.getOrNull() } ?: PortugueseSpelling.PORTUGAL,
@@ -297,7 +300,7 @@ class Prefs(private val context: Context) {
     suspend fun setGlideTrail(value: Boolean) = context.dataStore.edit { it[GLIDE_TRAIL] = value }
     /** Makes [tag] the current language; the one it replaces becomes the previous one, for the globe to go back to. */
     suspend fun setCurrentLanguage(tag: String) = context.dataStore.edit { p ->
-        val was = p[CURRENT_LANGUAGE] ?: Settings.DEFAULT_LANGUAGE
+        val was = p[CURRENT_LANGUAGE] ?: defaultCurrentLanguage(p[ENABLED_LANGUAGES] ?: defaultEnabledLanguages())
         if (was != tag) p[PREVIOUS_LANGUAGE] = was
         p[CURRENT_LANGUAGE] = tag
     }
@@ -356,7 +359,7 @@ class Prefs(private val context: Context) {
         val current = p[ENABLED_LANGUAGES]?.takeIf { it.isNotEmpty() } ?: defaultEnabledLanguages()
         val next = current.withLanguage(tag, enabled)
         p[ENABLED_LANGUAGES] = next
-        if ((p[CURRENT_LANGUAGE] ?: Settings.DEFAULT_LANGUAGE) !in next) p[CURRENT_LANGUAGE] = next.first()
+        if ((p[CURRENT_LANGUAGE] ?: defaultCurrentLanguage(current)) !in next) p[CURRENT_LANGUAGE] = defaultCurrentLanguage(next)
     }
 
     suspend fun setDeveloperMode(packageName: String, on: Boolean) = context.dataStore.edit { p ->
@@ -378,8 +381,14 @@ class Prefs(private val context: Context) {
     private fun defaultEnabledLanguages(): Set<String> {
         // The resource configuration carries per-app languages as well as the system's; the
         // process-wide default list does not.
+        return Languages.defaultEnabled(deviceLocales())
+    }
+
+    private fun defaultCurrentLanguage(enabled: Set<String>): String = Languages.defaultCurrent(deviceLocales(), enabled)
+
+    private fun deviceLocales(): List<java.util.Locale> {
         val locales = context.resources.configuration.locales
-        return Languages.defaultEnabled((0 until locales.size()).map { locales.get(it) })
+        return (0 until locales.size()).map { locales.get(it) }
     }
 
     private companion object {

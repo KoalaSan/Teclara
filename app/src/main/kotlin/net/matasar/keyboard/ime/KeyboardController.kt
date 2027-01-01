@@ -488,6 +488,7 @@ class KeyboardController(
 
     /** The keyboard went away: the next time it shows, the strip is folded and offers nothing to add. */
     fun onKeyboardHidden() {
+        clipboardSheetOpen = false
         toolbarExpanded = false
         emojiBalloonOpen = false
         emoticonBalloonOpen = false
@@ -534,6 +535,8 @@ class KeyboardController(
     var suggestions: List<net.matasar.keyboard.autofill.SuggestionEntry> by mutableStateOf(emptyList())
 
     /** Whether the key button's sheet is open. */
+    var clipboardSheetOpen: Boolean by mutableStateOf(false)
+
     var managerSheetOpen: Boolean by mutableStateOf(false)
 
     /** Whether the macro sheet is open. */
@@ -720,6 +723,13 @@ class KeyboardController(
 
     // The toolbar's three sheets share the space under it: opening one closes the others.
 
+    fun toggleClipboardSheet() {
+        val open = !clipboardSheetOpen
+        closeToolbarSheets()
+        clipboardSheetOpen = open
+        if (open) expandToolbar()
+    }
+
     fun toggleManagerSheet() {
         val open = !managerSheetOpen
         closeToolbarSheets()
@@ -751,6 +761,7 @@ class KeyboardController(
     }
 
     private fun closeToolbarSheets() {
+        clipboardSheetOpen = false
         managerSheetOpen = false
         macroSheetOpen = false
         settingsSheetOpen = false
@@ -1521,6 +1532,10 @@ class KeyboardController(
      */
     fun paste() {
         val text = clipboardText()?.takeIf { it.isNotEmpty() } ?: return
+        pasteText(text)
+    }
+
+    fun pasteText(text: String) {
         dispatcher.commitText(text)
         lastAutocorrect = null
         refreshCandidates()

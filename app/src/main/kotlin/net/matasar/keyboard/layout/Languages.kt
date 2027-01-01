@@ -232,11 +232,15 @@ object Languages {
     fun byIsoLanguage(code: String): Language? = all.firstOrNull { it.tag.substringBefore('_') == code.lowercase() }
 
     /**
-     * What to switch on before the user has chosen anything: English only.
-     * Additional languages are added by the user in settings.
+     * Before a user chooses languages, enable the supported device languages and English as fallback.
      */
     fun defaultEnabled(systemLocales: List<java.util.Locale> = emptyList()): Set<String> =
-        setOf(english.tag)
+        (listOf(english.tag) + systemLocales.mapNotNull { byIsoLanguage(it.language)?.tag }).toSet()
+
+    /** Keep an explicit user choice; otherwise start with the first compatible device language. */
+    fun defaultCurrent(systemLocales: List<java.util.Locale>, enabled: Set<String>): String =
+        systemLocales.firstNotNullOfOrNull { byIsoLanguage(it.language)?.tag?.takeIf(enabled::contains) }
+            ?: english.tag.takeIf(enabled::contains) ?: enabled.firstOrNull() ?: english.tag
 
     /** The next enabled language after [current], wrapping around; [current] itself when it is the only one. */
     fun next(current: Language, enabledTags: Set<String>): Language {

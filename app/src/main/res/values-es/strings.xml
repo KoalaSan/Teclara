@@ -288,4 +288,25 @@
     <string name="a11y_layer_letters">Letras, %1$s</string>
     <string name="settings_report_problem">Reportar un problema</string>
     <string name="settings_report_hint">Revisa el informe voluntario antes de abrir un borrador en GitHub. No incluyas texto privado escrito. El informe podría ser público; no se envía automáticamente.</string>
+    <string name="clipboard_title">Portapapeles</string>
+    <string name="clipboard_enable">Guardar historial</string>
+    <string name="clipboard_retention">Hasta 30 entradas durante 24 horas, cifradas en este dispositivo. No se guardan las entradas sensibles.</string>
+    <string name="clipboard_paste_current">Pegar actual</string>
+    <string name="clipboard_clear">Borrar historial</string>
+    <string name="clipboard_delete">Eliminar entrada</string>
+    <string name="clipboard_empty">No hay textos guardados. Copia texto para empezar el historial.</string>
+    <string name="clipboard_close">Cerrar</string>
+    <string name="clipboard_translate">Traducir</string>
+    <string name="clipboard_history">Historial</string>
+    <string name="translate_use_copy">Usar texto seleccionado o copiado</string>
+    <string name="translate_no_text">Selecciona o copia texto primero. Se excluye el contenido sensible.</string>
+    <string name="translate_from">Origen</string>
+    <string name="translate_to">Destino</string>
+    <string name="translate_action">Traducir ahora</string>
+    <string name="translate_download">Descargando los idiomas o traduciendo…</string>
+    <string name="translate_failed">No se pudo traducir. Conéctate por Wi-Fi para descargar los idiomas e inténtalo otra vez.</string>
+    <string name="translate_notice">La traducción se realiza en tu dispositivo. Google ML Kit descarga modelos por Wi-Fi y puede enviar métricas técnicas, pero no el texto traducido.</string>
+    <string name="translate_paste">Pegar traducción</string>
+    <string name="translate_same">Elige idiomas diferentes</string>
+    <string name="clipboard_disable">Desactivar historial</string>
 </resources>

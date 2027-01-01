@@ -1,7 +1,6 @@
 package net.matasar.keyboard.ime
 
 import android.content.ClipData
-import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
@@ -35,6 +34,7 @@ import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodSubtype
 import net.matasar.keyboard.R
+import net.matasar.keyboard.clipboard.ClipboardHistory
 import net.matasar.keyboard.layout.Languages
 import net.matasar.keyboard.layout.PortugueseSpelling
 import androidx.compose.runtime.collectAsState
@@ -115,6 +115,10 @@ class KeyboardService : InputMethodService(), LifecycleOwner, ViewModelStoreOwne
     override val lifecycle: Lifecycle get() = lifecycleRegistry
     override val viewModelStore: ViewModelStore get() = store
     override val savedStateRegistry: SavedStateRegistry get() = savedStateController.savedStateRegistry
+
+    private lateinit var clipboardHistory: ClipboardHistory
+    private val clipboardManager get() = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    private val clipboardListener = ClipboardManager.OnPrimaryClipChangedListener { rememberClipboard() }
 
     internal val controller = KeyboardController(InputDispatcher(AndroidEditorPort { currentInputConnection }))
 
@@ -236,6 +240,8 @@ class KeyboardService : InputMethodService(), LifecycleOwner, ViewModelStoreOwne
         instance = this
         lastConfiguration = Configuration(resources.configuration)
         prefs = Prefs(applicationContext)
+        clipboardHistory = ClipboardHistory(applicationContext)
+        runCatching { clipboardManager.addPrimaryClipChangedListener(clipboardListener) }
         controller.systemActions = this
         controller.scope = lifecycleScope
         controller.clipboardText = ::clipboardText
@@ -413,6 +419,8 @@ class KeyboardService : InputMethodService(), LifecycleOwner, ViewModelStoreOwne
                                 split = settings.splitKeyboard,
                             ),
                             macros = macros,
+                            clipboardHistoryEnabled = clipboardHistory.enabled,
+                            clipboardEntries = clipboardHistory.entries.map { it.text },
                         )
                     }
                 }
@@ -584,6 +592,7 @@ class KeyboardService : InputMethodService(), LifecycleOwner, ViewModelStoreOwne
      */
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
         super.onStartInput(attribute, restarting)
+        controller.clipboardSheetOpen = false
         // Our own screens are skipped: the report is read on the settings screen, and walking
         // there must not overwrite what the app being diagnosed reported.
         if (attribute != null && attribute.packageName != packageName) {
@@ -642,6 +651,7 @@ class KeyboardService : InputMethodService(), LifecycleOwner, ViewModelStoreOwne
      */
     override fun onWindowShown() {
         super.onWindowShown()
+        rememberClipboard()
         inputView?.apply {
             requestLayout()
             invalidate()
@@ -709,6 +719,7 @@ class KeyboardService : InputMethodService(), LifecycleOwner, ViewModelStoreOwne
 
     override fun onFinishInput() {
         super.onFinishInput()
+        controller.clipboardSheetOpen = false
         controller.onFinishInput()
     }
 
@@ -727,6 +738,7 @@ class KeyboardService : InputMethodService(), LifecycleOwner, ViewModelStoreOwne
     }
 
     override fun onDestroy() {
+        runCatching { clipboardManager.removePrimaryClipChangedListener(clipboardListener) }
         if (instance === this) instance = null
         lifecycleRegistry.currentState = Lifecycle.State.DESTROYED
         store.clear()
@@ -801,8 +813,41 @@ class KeyboardService : InputMethodService(), LifecycleOwner, ViewModelStoreOwne
         lifecycleScope.launch { prefs.setNumberRow(on) }
     }
 
+    private fun historyAllowed(): Boolean {
+        val info = currentInputEditorInfo ?: return false
+        return !controller.passwordField && (info.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING == 0) && canFillHere()
+    }
+
+    private fun safeClipboardText(): String? = runCatching {
+        val clip = clipboardManager.primaryClip ?: return@runCatching null
+        if (clip.description.extras?.getBoolean("android.content.extra.IS_SENSITIVE", false) == true) return@runCatching null
+        clip.getItemAt(0).text?.toString()?.takeIf { it.length <= 4000 && it.isNotBlank() }
+    }.getOrNull()
+
+    private fun rememberClipboard() {
+        if (!::clipboardHistory.isInitialized || !clipboardHistory.enabled || !isInputViewShown || !historyAllowed()) return
+        clipboardHistory.refresh()
+        safeClipboardText()?.let(clipboardHistory::record)
+    }
+
     override fun pasteClipboard() {
-        controller.paste()
+        if (!historyAllowed()) { controller.paste(); return }
+        rememberClipboard()
+        controller.toggleClipboardSheet()
+    }
+    override fun enableClipboardHistory(enabled: Boolean) {
+        if (historyAllowed()) { clipboardHistory.configure(enabled); if (enabled) rememberClipboard() }
+    }
+    override fun removeClipboardEntry(text: String) { clipboardHistory.remove(text) }
+    override fun clearClipboardHistory() { clipboardHistory.clear() }
+    override fun pasteHistory(text: String) {
+        if (historyAllowed()) { controller.pasteText(text); controller.clipboardSheetOpen = false }
+    }
+    override fun pasteCurrentClipboard() { controller.paste(); controller.clipboardSheetOpen = false }
+    override fun translationInput(): String? {
+        if (!historyAllowed()) return null
+        return currentInputConnection?.getSelectedText(0)?.toString()?.takeIf { it.length <= 4000 && it.isNotBlank() }
+            ?: safeClipboardText()
     }
 
     /** The clipboard's first item as text, for the paste button and a macro's paste block. */
@@ -814,8 +859,8 @@ class KeyboardService : InputMethodService(), LifecycleOwner, ViewModelStoreOwne
     /** A macro's copy of the field; a sensitive one is hidden in Android's clipboard preview (13 and later). */
     private fun copyToClipboard(text: String, sensitive: Boolean) {
         val clip = ClipData.newPlainText("", text)
-        if (sensitive && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
+        if (sensitive) {
+            clip.description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
         }
         (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
     }
@@ -832,6 +877,8 @@ class KeyboardService : InputMethodService(), LifecycleOwner, ViewModelStoreOwne
 
     override fun openSettings() {
         controller.settingsSheetOpen = false
+        controller.clipboardSheetOpen = false
+        requestHideSelf(0)
         startActivity(
             Intent(this, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )

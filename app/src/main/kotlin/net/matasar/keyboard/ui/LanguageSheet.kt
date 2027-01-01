@@ -43,7 +43,7 @@ fun LanguageSheet(languages: List<Language>, current: Language, onPick: (Languag
                 .background(colors.subtle.copy(alpha = 0.4f)),
         )
         Text(
-            text = "Language",
+            text = androidx.compose.ui.res.stringResource(R.string.languages_title),
             color = colors.subtle,
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
