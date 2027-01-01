@@ -1,4 +1,4 @@
-name: Lint and licence checks
+name: Lint, licences and unsigned production build
 
 on:
   pull_request:
@@ -31,11 +31,37 @@ jobs:
         run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install 'platforms;android-37.0' 'build-tools;37.0.0'
       - name: Verify dependency licences and Android lint
         run: ./gradlew :app:checkDependencyLicences :app:lintDebug --no-daemon
-      - name: Keep lint reports on failure
-        if: failure()
+      - name: Compile real production variant without signing credentials
+        run: |
+          set -euo pipefail
+          mkdir -p production-validation
+          env -u HCBOARD_RELEASE_KEYSTORE -u HCBOARD_RELEASE_KEYSTORE_PASSWORD -u HCBOARD_RELEASE_KEY_ALIAS -u HCBOARD_RELEASE_KEY_PASSWORD \
+            ./gradlew :app:assembleRelease :app:lintRelease --no-daemon 2>&1 | tee production-validation/build.log
+      - name: Verify production identity and absence of signing
+        run: |
+          set -euo pipefail
+          apk="app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -s "$apk"
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          "$tools/aapt2" dump badging "$apk" > production-validation/package-badging.txt
+          grep -F "package: name='es.koalasan.teclara'" production-validation/package-badging.txt
+          version_code=$(sed -nE 's/^[[:space:]]*versionCode = ([0-9]+)$/\1/p' app/build.gradle.kts)
+          version_name=$(sed -nE 's/^[[:space:]]*versionName = "([^"]+)"$/\1/p' app/build.gradle.kts)
+          test -n "$version_code" && test -n "$version_name"
+          grep -F "versionCode='$version_code' versionName='$version_name'" production-validation/package-badging.txt
+          if "$tools/apksigner" verify "$apk" > production-validation/unsigned-check.txt 2>&1; then
+            echo "::error::Unsigned validation unexpectedly produced a signed APK"
+            exit 1
+          fi
+          sha256sum "$apk" > production-validation/SHA256SUMS.txt
+          echo "Unsigned production variant verified; not installable and not a release."
+      - name: Keep production validation and lint reports (not the unsigned APK)
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: lint-reports
-          path: app/build/reports/lint-results-debug.html
+          name: Teclara-production-validation-${{ github.run_id }}
+          path: |
+            production-validation/
+            app/build/reports/lint-results-*.html
           if-no-files-found: ignore
           retention-days: 14
