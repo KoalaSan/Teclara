@@ -1,10 +1,17 @@
-# hcboard — notes for Claude
+# Teclara — fork development notes
 
 An Android keyboard (input method) written in Kotlin with Jetpack Compose: Material 3 look,
 iPhone-style feel, a developer mode with latching Ctrl/Alt/Shift/Fn/Meta, a 60% board on wide
-windows, and inline-autofill hosting for password managers. One Gradle module, `app`, package
-`net.matasar.keyboard`. It only runs as a system input method: install it, enable it in Android
-settings, select it, then type into any app. There is no standalone entry point.
+windows, and inline-autofill hosting for password managers. One Gradle module, `app`, namespace
+`net.matasar.keyboard`, application ID `es.koalasan.teclara` (debug suffix `.debug`). Install it,
+open the launcher setup screen, enable Teclara in Android settings, select it, then type into any app.
+
+The fork retains hcboard source history, Apache-2.0 and all third-party notices. The update module
+may only be invoked from the foreground settings activity; never add a call site to the IME,
+input dispatcher, dictionary, password manager or macro modules. No user or typing content may be
+sent to the updater. The voluntary SuiteReports module must also be installed and shown only from Settings. It may keep bounded exception class and frame names locally, never exception messages, Logcat or personal contents; no automatic upload. The user previews and chooses whether to share/open GitHub. Do not bind it to the input service. Release asset/signing contract: [docs/RELEASES.md](docs/RELEASES.md).
+Fast static checks: `python3 scripts/check-suite.py`.
+
 
 ## Commands
 

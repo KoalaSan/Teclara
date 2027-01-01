@@ -1,19 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  The launcher icon: a grid of the keyboard's own rounded keys, centred in the adaptive icon's
-  safe zone (the grid spans 31.5 to 76.5 of the 108 canvas on both axes). The shift-position key
-  is drawn in the "armed" container blue, the colour a latched modifier takes on the board.
-  Generated geometry: 9-unit keys, 3-unit gaps, 2.2-unit corners.
--->
+<!-- Teclara: original suite mark using an abstract T and keyboard keycaps. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M33.7,37.5h4.6a2.2,2.2 0,0 1,2.2,2.2v4.6a2.2,2.2 0,0 1,-2.2,2.2h-4.6a2.2,2.2 0,0 1,-2.2,-2.2v-4.6a2.2,2.2 0,0 1,2.2,-2.2zM45.7,37.5h4.6a2.2,2.2 0,0 1,2.2,2.2v4.6a2.2,2.2 0,0 1,-2.2,2.2h-4.6a2.2,2.2 0,0 1,-2.2,-2.2v-4.6a2.2,2.2 0,0 1,2.2,-2.2zM57.7,37.5h4.6a2.2,2.2 0,0 1,2.2,2.2v4.6a2.2,2.2 0,0 1,-2.2,2.2h-4.6a2.2,2.2 0,0 1,-2.2,-2.2v-4.6a2.2,2.2 0,0 1,2.2,-2.2zM69.7,37.5h4.6a2.2,2.2 0,0 1,2.2,2.2v4.6a2.2,2.2 0,0 1,-2.2,2.2h-4.6a2.2,2.2 0,0 1,-2.2,-2.2v-4.6a2.2,2.2 0,0 1,2.2,-2.2zM33.7,49.5h4.6a2.2,2.2 0,0 1,2.2,2.2v4.6a2.2,2.2 0,0 1,-2.2,2.2h-4.6a2.2,2.2 0,0 1,-2.2,-2.2v-4.6a2.2,2.2 0,0 1,2.2,-2.2zM45.7,49.5h4.6a2.2,2.2 0,0 1,2.2,2.2v4.6a2.2,2.2 0,0 1,-2.2,2.2h-4.6a2.2,2.2 0,0 1,-2.2,-2.2v-4.6a2.2,2.2 0,0 1,2.2,-2.2zM57.7,49.5h4.6a2.2,2.2 0,0 1,2.2,2.2v4.6a2.2,2.2 0,0 1,-2.2,2.2h-4.6a2.2,2.2 0,0 1,-2.2,-2.2v-4.6a2.2,2.2 0,0 1,2.2,-2.2zM69.7,49.5h4.6a2.2,2.2 0,0 1,2.2,2.2v4.6a2.2,2.2 0,0 1,-2.2,2.2h-4.6a2.2,2.2 0,0 1,-2.2,-2.2v-4.6a2.2,2.2 0,0 1,2.2,-2.2zM45.7,61.5h16.6a2.2,2.2 0,0 1,2.2,2.2v4.6a2.2,2.2 0,0 1,-2.2,2.2h-16.6a2.2,2.2 0,0 1,-2.2,-2.2v-4.6a2.2,2.2 0,0 1,2.2,-2.2zM69.7,61.5h4.6a2.2,2.2 0,0 1,2.2,2.2v4.6a2.2,2.2 0,0 1,-2.2,2.2h-4.6a2.2,2.2 0,0 1,-2.2,-2.2v-4.6a2.2,2.2 0,0 1,2.2,-2.2z" />
-    <path
-        android:fillColor="#D6E3FF"
-        android:pathData="M33.7,61.5h4.6a2.2,2.2 0,0 1,2.2,2.2v4.6a2.2,2.2 0,0 1,-2.2,2.2h-4.6a2.2,2.2 0,0 1,-2.2,-2.2v-4.6a2.2,2.2 0,0 1,2.2,-2.2z" />
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#A5F0C9"
+        android:pathData="M32,31 Q29,31 29,34 L29,43 Q29,46 32,46 L47,46 L47,72 Q47,76 51,76 L57,76 Q61,76 61,72 L61,46 L76,46 Q79,46 79,43 L79,34 Q79,31 76,31 Z"/>
+    <path android:fillColor="#D8C2FF"
+        android:pathData="M32,53 Q29,53 29,56 L29,62 Q29,65 32,65 L38,65 Q41,65 41,62 L41,56 Q41,53 38,53 Z M70,53 Q67,53 67,56 L67,62 Q67,65 70,65 L76,65 Q79,65 79,62 L79,56 Q79,53 76,53 Z"/>
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M32,70 Q29,70 29,73 L29,76 L38,76 Q41,76 41,73 Q41,70 38,70 Z M70,70 Q67,70 67,73 Q67,76 70,76 L79,76 L79,73 Q79,70 76,70 Z"/>
 </vector>

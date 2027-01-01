@@ -19,7 +19,7 @@ class AccentsTest {
 
     @Test
     fun `every swatch but the phone's own has tones`() {
-        assertEquals(AccentColour.entries - AccentColour.SYSTEM, Accents.keys.toList())
+        assertEquals(AccentColour.entries - setOf(AccentColour.SUITE, AccentColour.SYSTEM), Accents.keys.toList())
     }
 
     @Test
@@ -35,6 +35,18 @@ class AccentsTest {
     fun `the phone's palette leaves the scheme as it is`() {
         val scheme = lightColorScheme()
         assertSame(scheme, scheme.withAccent(AccentColour.SYSTEM, dark = false))
+        assertSame(scheme, scheme.withAccent(AccentColour.SUITE, dark = false))
+    }
+
+    @Test
+    fun `suite roles combine green actions and purple chips`() {
+        for (scheme in listOf(SuiteLight, SuiteDark)) {
+            val colours = scheme.toKeyboardColors(scheme == SuiteDark)
+            assertEquals(scheme.primary, colours.action)
+            assertEquals(scheme.secondaryContainer, colours.chip)
+            assertTrue(contrast(colours.onAction, colours.action) >= 4.5f)
+            assertTrue(contrast(colours.onChip, colours.chip) >= 4.5f)
+        }
     }
 
     @Test

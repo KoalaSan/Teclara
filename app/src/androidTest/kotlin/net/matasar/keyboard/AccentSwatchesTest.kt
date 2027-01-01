@@ -36,10 +36,10 @@ class AccentSwatchesTest {
             context.startActivity(
                 Intent(context, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
             )
-            // The phone's palette is the default, first and selected (the emulator is Android 12+).
-            val phone = device.wait(Until.findObject(By.desc("Phone colours")), 5_000)
-            assertNotNull("no Phone colours swatch", phone)
-            assertTrue("Phone colours is not selected by default", selected(phone!!))
+            // The phone's palette was explicitly selected (the emulator is Android 12+).
+            val phone = device.wait(Until.findObject(By.desc("Material You (phone colours)")), 5_000)
+            assertNotNull("no Material You (phone colours) swatch", phone)
+            assertTrue("Material You (phone colours) is not selected by default", selected(phone!!))
 
             val red = device.findObject(By.desc("Red"))
             assertNotNull("no Red swatch", red)
@@ -50,7 +50,7 @@ class AccentSwatchesTest {
                 waitUntil(3_000) { runBlocking { prefs.settings.first().accent } == AccentColour.RED },
             )
             assertTrue("Red does not read as selected", waitUntil(3_000) { selected(device.findObject(By.desc("Red"))) })
-            assertFalse("Phone colours still reads as selected", selected(device.findObject(By.desc("Phone colours"))))
+            assertFalse("Material You (phone colours) still reads as selected", selected(device.findObject(By.desc("Material You (phone colours)"))))
             // Every swatch is spoken by its colour, and none shows a name of its own.
             for (name in listOf("Orange", "Yellow", "Green", "Teal", "Blue", "Indigo", "Purple", "Pink", "Neutral")) {
                 assertNotNull("no $name swatch", device.findObject(By.desc(name)))

@@ -44,7 +44,7 @@ class KeyboardSmokeTest {
     private var flagsBeforeExploring: Int? = null
 
     companion object {
-        private const val IME = "net.matasar.keyboard/.ime.KeyboardService"
+        private const val IME = "es.koalasan.teclara.debug/net.matasar.keyboard.ime.KeyboardService"
 
         /** What the phone field holds when backspace is held into it. */
         private const val PHONE_NUMBER = "5551234"

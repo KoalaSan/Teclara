@@ -123,7 +123,7 @@ fun BackupSection(prefs: Prefs) {
                 if (BackupCodec.needsPassphrase(macroStore.macros.first())) {
                     askExportPassphrase = true
                 } else {
-                    createDocument.launch("hcboard-backup-${LocalDate.now()}.json")
+                    createDocument.launch("teclara-backup-${LocalDate.now()}.json")
                 }
             }
         }) { Text(stringResource(R.string.backup_export)) }
@@ -140,7 +140,7 @@ fun BackupSection(prefs: Prefs) {
             onDone = { passphrase ->
                 askExportPassphrase = false
                 exportPassphrase = passphrase
-                createDocument.launch("hcboard-backup-${LocalDate.now()}.json")
+                createDocument.launch("teclara-backup-${LocalDate.now()}.json")
             },
         )
     }

@@ -2,39 +2,39 @@
 
 <img src="docs/assets/logo.svg" alt="" width="96" height="96">
 
-# hcboard
+# Teclara
 
 **A keyboard for everyday typing that is ready when you want to tinker — and keeps to itself.**
 
-[![Build](https://github.com/matasarei/hcboard/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/matasarei/hcboard/actions/workflows/build.yml)
-[![Latest Release](https://img.shields.io/github/v/release/matasarei/hcboard?label=release&color=blue)](https://github.com/matasarei/hcboard/releases/latest)
-[![Download APK](https://img.shields.io/badge/Download-APK-2ea44f?logo=android&logoColor=white)](https://github.com/matasarei/hcboard/releases/latest)
-[![Add to Obtainium](https://img.shields.io/badge/Obtainium-Add_to_App-8a2be2?logo=android&logoColor=white)](obtainium://app/https://github.com/matasarei/hcboard)
+[![Build](https://github.com/KoalaSan/Teclara/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/KoalaSan/Teclara/actions/workflows/build.yml)
+[![Latest Release](https://img.shields.io/github/v/release/KoalaSan/Teclara?label=release&color=blue)](https://github.com/KoalaSan/Teclara/releases/latest)
+[![Download APK](https://img.shields.io/badge/Download-APK-2ea44f?logo=android&logoColor=white)](https://github.com/KoalaSan/Teclara/releases/latest)
 [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-green)](LICENSE)
 ![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84)
-[![No network access](https://img.shields.io/badge/network-none-6f42c1)](#privacy)
+[![Local typing](https://img.shields.io/badge/typing-local-6f42c1)](#privacy)
 
 </div>
 
 ## What it is
 
-hcboard is an on-screen keyboard for Android you can use all day: chats, messages, search boxes,
+Teclara is an on-screen keyboard for Android you can use all day: chats, messages, search boxes,
 forms. Type or glide across the letters, pick a word from the strip above the keys, and let a tap
-of space fix the typo you just made — in any of twenty-one languages, with the phone's own colours,
-light or dark.
+of space fix the typo you just made — in any of twenty-one languages, with the shared green-and-purple palette, light, dark or AMOLED. Material You is optional.
 
 When you need more than letters, it is already there. Unfold the phone or pick up a tablet and you
 get a full 60% layout: Esc, Tab, Caps, Ctrl, Alt, Meta, the symbols printed on the keys and F1–F12
 behind Fn. On a phone, Developer mode under the toolbar's gear adds the same keys as a strip above
 any layer. Ctrl+C in a terminal is a real Ctrl+C, so an SSH session or Termux behaves like a computer.
 
-And it stays private. The app has no network permission at all, so nothing you type can leave the
-phone — there is no analytics, no sync, no account, and nothing is written to a log. Passwords come
+Typing, suggestions, macros and passwords remain local. The network permission is used only by the
+settings-room GitHub release updater; there is no analytics, no sync, no account and no typing log. Passwords come
 from the password manager you already use, and the keyboard never shows or keeps them.
 
-[Read the story behind this project](https://hcnotes.cc/article/articles-the-keyboard-i-always-needed).
+An independent adaptation of [hcboard](https://github.com/matasarei/hcboard), pinned to upstream commit `8f545b8ddedbfe4f2907fb5e4f6704ad18579c36`. [The original project’s story](https://hcnotes.cc/article/articles-the-keyboard-i-always-needed).
 
-## What it looks like
+## Upstream screenshots
+
+These illustrate hcboard functionality; new Teclara screenshots are pending physical testing.
 
 | Fn armed on a foldable | Split in two |
 |:---:|:---:|
@@ -101,7 +101,7 @@ from the password manager you already use, and the keyboard never shows or keeps
   spells as in Portugal or in Brazil, picked under Portuguese. For Russian speakers in Bulgaria
   who prefer typing on the Russian ЙЦУКЕН layout, an optional setting enables combined Bulgarian
   vocabulary with collision-safe autocorrect.
-  *(Want your language or a feature? [Create an issue](https://github.com/matasarei/hcboard/issues) and tell me!)*
+  *(Want your language or a feature? [Create an issue](https://github.com/KoalaSan/Teclara/issues) and tell me!)*
 - **Works with TalkBack:** every key is read as what it types now, with the state of Shift and the
   modifiers, and what a long press holds (accents, the cursor trackpad, the language list) is an
   action on the key.
@@ -161,8 +161,7 @@ from the password manager you already use, and the keyboard never shows or keeps
 
 ## Privacy
 
-- **No `INTERNET` permission.** It is not in the manifest, so the app cannot reach the network even
-  if it tried. No analytics, no crash reporting, no account, no sync.
+- **GitHub release updates only.** Network access is restricted in the updater to HTTPS and the Teclara release endpoint; typing, suggestions and passwords are not sent. No analytics, automatic crash uploads, account or sync. Settings → About → Report a problem opens an optional reviewable GitHub draft; no keyboard input is collected and nothing is sent automatically.
 - **Nothing you type is logged or stored.** Word lists ship inside the app; suggestions look only
   at the word before the cursor, on the phone, and not at all in a password or terminal field.
   The only words kept are the ones you add or block yourself in Custom words; like the settings,
@@ -185,7 +184,7 @@ from the password manager you already use, and the keyboard never shows or keeps
   When the macro also types a secret or random keys, the copy is marked sensitive, so Android
   hides it in its clipboard preview.
 - **A backup file goes only where you save it.** Export uses Android's own file picker; the
-  keyboard still has no network access. The file is readable JSON, except the secret texts in your
+  keyboard does not access the network for backups. The file is readable JSON, except the secret texts in your
   macros: those are encrypted with a passphrase you choose when you export (PBKDF2 and AES-GCM),
   which is not stored anywhere, so without it they cannot be restored. A secret this phone can no
   longer open (restored from Android's backup onto another phone) is exported empty.
@@ -193,31 +192,28 @@ from the password manager you already use, and the keyboard never shows or keeps
 
 ## Install
 
-### Option 1: Official Release (Recommended)
-Download the latest signed release APK (`hcboard-vX.Y.Z.apk`) directly from [GitHub Releases](https://github.com/matasarei/hcboard/releases/latest).
+### First install
+Download the latest signed release APK (`Teclara-vX.Y.Z.apk`) directly from [GitHub Releases](https://github.com/KoalaSan/Teclara/releases/latest).
 
-> **Note for direct APK installs:** Because this is an independent open-source release with a newly created developer certificate, Android or Samsung Auto Blocker may show an *"Unrecognized app"* or *"Unknown developer"* prompt. Tap **More details › Install anyway**. The app requests zero network permissions and cannot transmit any data.
+Android may require allowing installs from the app that opens the downloaded APK. Verify the package is `es.koalasan.teclara` and that the source is Teclara's own release.
 
-### Option 2: Automatic Updates via Obtainium
-To receive automatic background update notifications without an app store:
-1. Install [Obtainium](https://github.com/ImranR98/Obtainium) on your Android device.
-2. Tap the **[Add to Obtainium](obtainium://app/https://github.com/matasarei/hcboard)** button (or tap **Add App** in Obtainium and paste `https://github.com/matasarei/hcboard`).
-3. Tap **Add** to install and track updates.
+### Subsequent updates
 
-### Option 3: Development Builds
-Every push to `main` produces an automated debug build in the [dev pre-release](https://github.com/matasarei/hcboard/releases/tag/dev) (`hcboard-dev.apk`).
+Open Teclara's own Settings → App updates. The updater checks `KoalaSan/Teclara`, verifies downloaded packages, and opens Android's installer. The operating system asks for installation approval. No browser or external updater is needed.
+
+Development builds, when provided, are separately labelled and are not the normal update channel.
 
 ---
 
 ### Setup on your phone
-After installing the APK, open **hcboard** from your app launcher. The setup screen guides you to:
-1. Enable **hcboard** in your on-screen keyboards list.
-2. Select **hcboard** as your active input method.
+After installing the APK, open **Teclara** from your app launcher. The setup screen guides you to:
+1. Enable **Teclara** in your on-screen keyboards list.
+2. Select **Teclara** as your active input method.
 3. Tap **Open settings** to customise themes, height, and languages.
 
 Or with adb:
 ```
-adb install -r hcboard-vX.Y.Z.apk
+adb install -r Teclara-vX.Y.Z.apk
 ```
 
 ## Build
@@ -233,7 +229,7 @@ The instrumented smoke test needs an emulator or device: `./gradlew :app:connect
 
 ## Third-party code and data
 
-hcboard is licensed under the [Apache License 2.0](LICENSE). It includes code and data from other
+Teclara retains hcboard’s [Apache License 2.0](LICENSE). It includes code and data from other
 projects, under Apache-2.0 and, for the Ukrainian word list, CC BY 4.0; the exact attributions are
 in [NOTICE](NOTICE), and the app shows them, with the libraries it is built on and their licences,
 under Settings → About → Open-source licences.
@@ -253,7 +249,7 @@ look; nothing was copied.
 
 ## Contributing
 
-Want your language or a feature? [Create an issue](https://github.com/matasarei/hcboard/issues) and tell me!
+Want your language or a feature? [Create an issue](https://github.com/KoalaSan/Teclara/issues) and tell me!
 
 `CLAUDE.md` holds the build commands and the conventions that matter in this codebase. Work lands
 through pull requests to `main`; every pull request runs the unit tests and lint.

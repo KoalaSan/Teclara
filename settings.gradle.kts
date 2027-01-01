@@ -18,5 +18,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "keyboard"
+rootProject.name = "Teclara"
 include(":app")

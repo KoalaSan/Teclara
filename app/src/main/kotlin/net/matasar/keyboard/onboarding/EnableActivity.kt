@@ -45,7 +45,7 @@ import net.matasar.keyboard.R
 import net.matasar.keyboard.settings.SettingsActivity
 import net.matasar.keyboard.ui.theme.KeyboardTheme
 
-private const val PRIVACY_POLICY_URL = "https://github.com/matasarei/hcboard/blob/main/docs/PRIVACY.md"
+private const val PRIVACY_POLICY_URL = "https://github.com/KoalaSan/Teclara/blob/main/docs/PRIVACY.md"
 
 /**
  * Launcher screen: walks the user through enabling the keyboard in system settings and

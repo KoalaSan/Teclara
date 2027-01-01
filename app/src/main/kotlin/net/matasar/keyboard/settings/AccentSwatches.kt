@@ -33,10 +33,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import net.matasar.keyboard.R
 import net.matasar.keyboard.ui.theme.Accents
+import net.matasar.keyboard.ui.theme.SuiteLight
+import net.matasar.keyboard.ui.theme.SuiteDark
 
 /**
  * The accent as a row of colour circles, no names on them: the phone's own palette first (only on
- * Android 12+, where there is one; below that it is the blue swatch), then the fixed colours.
+ * Android 12+, where there is one; below that it falls back to the suite swatch), the shared suite colour, then the custom fixed colours.
  * TalkBack reads each by its colour's name, as a choice among them.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -44,8 +46,8 @@ import net.matasar.keyboard.ui.theme.Accents
 internal fun AccentSwatches(selected: AccentColour, theme: ThemeChoice, onPick: (AccentColour) -> Unit) {
     val dark = theme.asDarkTheme() ?: isSystemInDarkTheme()
     val phonePalette = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    // Below Android 12 the phone's palette is the fixed blue, so the blue swatch stands for it.
-    val shown = if (phonePalette || selected != AccentColour.SYSTEM) selected else AccentColour.BLUE
+    // Below Android 12 the phone's palette is the fixed suite palette, so the suite swatch stands for it.
+    val shown = if (phonePalette || selected != AccentColour.SYSTEM) selected else AccentColour.SUITE
     val context = LocalContext.current
     // The phone's own accent, built once per mode rather than on every redraw of the row.
     val phonePrimary = remember(context, dark) {
@@ -62,6 +64,7 @@ internal fun AccentSwatches(selected: AccentColour, theme: ThemeChoice, onPick: 
         for (accent in AccentColour.entries) {
             val fill = when (accent) {
                 AccentColour.SYSTEM -> phonePrimary ?: continue
+                AccentColour.SUITE -> (if (dark) SuiteDark else SuiteLight).primary
                 else -> Accents.getValue(accent).of(dark).primary
             }
             Swatch(
@@ -115,6 +118,7 @@ private val RAINBOW = listOf(
 
 private fun AccentColour.nameRes(): Int = when (this) {
     AccentColour.SYSTEM -> R.string.settings_accent_system
+    AccentColour.SUITE -> R.string.settings_accent_suite
     AccentColour.RED -> R.string.settings_accent_red
     AccentColour.ORANGE -> R.string.settings_accent_orange
     AccentColour.YELLOW -> R.string.settings_accent_yellow

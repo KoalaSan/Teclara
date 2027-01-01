@@ -1,20 +1,19 @@
-# Privacy Policy for hcboard
+# Privacy Policy for Teclara
 
-**Effective Date:** December 16, 2026  
-**Repository:** [github.com/matasarei/hcboard](https://github.com/matasarei/hcboard)  
-**Licence:** Apache-2.0  
+**Effective Date:** January 1, 2027
+**Repository:** [github.com/KoalaSan/Teclara](https://github.com/KoalaSan/Teclara)
+**Upstream:** [github.com/matasarei/hcboard](https://github.com/matasarei/hcboard)
+**Licence:** Apache-2.0
 
-hcboard is an open-source on-screen keyboard (Input Method Editor) for Android designed with a strict, verifiable commitment to user privacy: **it does not collect, store, transmit, or monetize any user data.**
+Teclara is an open-source on-screen keyboard (Input Method Editor) for Android designed with a strict, verifiable commitment to user privacy: **it does not collect or transmit keyboard input or monetize user data.**
 
 ---
 
-## 1. No Network Access (The Technical Guarantee)
+## 1. GitHub updates are the only app network feature
 
-hcboard does **not** request the `android.permission.INTERNET` permission in its Android Manifest. 
+Teclara is an independently branded fork of hcboard. Unlike the original keyboard, it declares `INTERNET` and `REQUEST_INSTALL_PACKAGES` for the release updater. The updater is invoked only from the foreground Settings activity, not the input method service. It fetches release information and, after user confirmation, downloads the selected APK using HTTPS. The operating system must confirm installation. GitHub receives the normal HTTP and connection information, including IP address.
 
-Because the permission is absent, the Android operating system sandbox strictly prevents the application from establishing network connections, sending HTTP requests, or transmitting data over Wi-Fi or cellular networks. Even if code attempted to send data, Android would block it at the system kernel level.
-
-There are no remote servers, no analytics, no crash reporting SDKs, no ad frameworks, and no tracking libraries of any kind.
+Keystrokes, custom words, clipboard contents, macros, credentials, application identifiers from diagnostics and user data are never passed to the updater. No analytics, crash reporting SDKs, ad frameworks or tracking libraries are included. A separate voluntary report feature, available only from Settings → About → Report a problem, captures bounded technical summaries locally (exception class and code frames, never messages, Logcat or typed content) after Settings has been opened. Crash details are optional, off by default in a report, and deletable. The user sees the exact draft before opening GitHub or explicitly sharing text; reports may be public and are never uploaded automatically. Network permission is app-wide on Android; the implementation's separation is an auditable design constraint, not an operating-system isolation guarantee.
 
 ---
 
@@ -37,7 +36,7 @@ There are no remote servers, no analytics, no crash reporting SDKs, no ad framew
 
 ## 4. Passwords & Autofill Security
 
-* **Inline Suggestions:** Autofill suggestion chips shown in the toolbar are rendered directly by your device's chosen Password Manager via AndroidX Autofill. hcboard merely hosts the container view and cannot read or inspect the credentials inside those views.
+* **Inline Suggestions:** Autofill suggestion chips shown in the toolbar are rendered directly by your device's chosen Password Manager via AndroidX Autofill. Teclara merely hosts the container view and cannot read or inspect the credentials inside those views.
 * **"Fill a Login" Screen (`FillActivity`):** When filling credentials into terminal emulators or apps that do not support inline suggestions:
   * The screen is locked with `WindowManager.LayoutParams.FLAG_SECURE` to prevent screenshots, screen recording, and exposure in recent-app previews.
   * The username and password provided by your password manager are stored only in transient memory for a maximum of 30 seconds for a single, one-time injection into the requesting application. Started from a username field, the username is typed there and the password into the next password field of the same application, within 10 seconds; started from a password field or a terminal, only the password is typed. Switching to another application discards them.
@@ -50,27 +49,27 @@ There are no remote servers, no analytics, no crash reporting SDKs, no ad framew
 * **Local Preferences & Custom Words:** User preferences (such as keyboard height, selected theme, haptic feedback, and enabled languages) and custom words are stored on your device using Android Jetpack DataStore.
 * **Macros & Secret Texts:** Macros are saved locally in their own DataStore. Text blocks marked **Secret** are masked on screen and encrypted at rest using AES-GCM with a key kept in the Android Keystore that never leaves the device. A **Copy field** block puts the active field's text on the clipboard only when you run the macro, does nothing in password fields, and marks the clipboard entry sensitive when the macro also includes a secret or random keys.
 * **Android Auto Backup:** Your preferences, custom words, and macros (`datastore/`) are included in Android's own cloud backup and device transfer when you have Android backup turned on. Secret macro texts carry only their Keystore-encrypted form and cannot be decrypted on another device.
-* **Manual Backup Export & Import:** Exporting writes a JSON file only where you save it through Android's system file picker; hcboard still has no network access. Secret macro texts in the export are encrypted with a passphrase you choose (PBKDF2-SHA256 and AES-GCM) that is never stored anywhere.
+* **Manual Backup Export & Import:** Exporting writes a JSON file only where you save it through Android's system file picker; Teclara does not send backups over the network. Secret macro texts in the export are encrypted with a passphrase you choose (PBKDF2-SHA256 and AES-GCM) that is never stored anywhere.
 * **Diagnostics:** The diagnostics section in Settings is hidden until you tap "Show diagnostics". It displays only the app version and the commit it was built from, window insets, input types, target package names, and the keyboard window's last moves held in transient memory to help diagnose layout issues. "Copy diagnostics" puts that same text on the clipboard, only when you tap it. It never displays or records typed content.
 
 ---
 
 ## 6. Children's Privacy
 
-hcboard does not collect, store, or transmit personal information from anyone, including children under the age of 13.
+Teclara does not collect or transmit keyboard input or profile its users, including children under the age of 13.
 
 ---
 
 ## 7. Open Source Verification
 
-Because privacy claims should be independently verifiable, hcboard is fully open source under the Apache License 2.0. The complete source code, build scripts, and resource definitions are publicly available at:
+Because privacy claims should be independently verifiable, Teclara is fully open source under the Apache License 2.0. The complete source code, build scripts, and resource definitions are publicly available at:
 
-[https://github.com/matasarei/hcboard](https://github.com/matasarei/hcboard)
+[https://github.com/KoalaSan/Teclara](https://github.com/KoalaSan/Teclara)
 
 ---
 
 ## 8. Contact
 
-If you have any questions or feedback regarding this Privacy Policy or hcboard's security architecture, you may open an issue on GitHub:
+If you have any questions or feedback regarding this Privacy Policy or Teclara's security architecture, you may open an issue on GitHub:
 
-* **GitHub Issues:** [https://github.com/matasarei/hcboard/issues](https://github.com/matasarei/hcboard/issues)
+* **GitHub Issues:** [https://github.com/KoalaSan/Teclara/issues](https://github.com/KoalaSan/Teclara/issues)

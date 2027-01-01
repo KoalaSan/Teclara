@@ -4,6 +4,8 @@ import android.content.ClipData
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
+import es.koalasan.suite.update.SuiteUpdates
+import es.koalasan.suite.report.SuiteReports
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -51,6 +53,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.ui.text.font.FontFamily
 import net.matasar.keyboard.ime.pushEnabledSubtypes
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.Lifecycle
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import net.matasar.keyboard.R
@@ -63,9 +66,12 @@ import kotlin.math.roundToInt
 /** The keyboard's settings: feel, theme, developer-mode behaviour, and a field to try it in. */
 class SettingsActivity : ComponentActivity() {
 
+    private val updateRepo = "KoalaSan/Teclara"
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        SuiteReports.install(applicationContext)
         val prefs = Prefs(applicationContext)
         // Android's keyboard list names hcboard's enabled languages; keep it current from here too,
         // since the keyboard itself may not be running while its languages change.
@@ -76,11 +82,24 @@ class SettingsActivity : ComponentActivity() {
             val settings by prefs.settings.collectAsState(initial = Settings())
             KeyboardThemeFor(settings.theme, settings.accent) {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    SettingsScreen(settings, prefs)
+                    SettingsScreen(
+                        settings = settings,
+                        prefs = prefs,
+                        checkUpdates = { SuiteUpdates.checkNow(this@SettingsActivity, updateRepo, ::isForegroundForUpdates) },
+                        reportProblem = { SuiteReports.show(this@SettingsActivity, updateRepo) },
+                    )
                 }
             }
         }
     }
+
+    override fun onResume() {
+        super.onResume()
+        SuiteUpdates.attach(this, updateRepo, ::isForegroundForUpdates)
+    }
+
+    private fun isForegroundForUpdates(): Boolean =
+        lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && !isFinishing && !isDestroyed
 }
 
 /** The keyboard's theme for the user's [ThemeChoice] and [AccentColour]: the one place the choices become colours. */
@@ -95,7 +114,7 @@ fun ThemeChoice.asDarkTheme(): Boolean? = when (this) {
 }
 
 @Composable
-private fun SettingsScreen(settings: Settings, prefs: Prefs) {
+private fun SettingsScreen(settings: Settings, prefs: Prefs, checkUpdates: () -> Unit, reportProblem: () -> Unit) {
     val scope = rememberCoroutineScope()
     var tryText by remember { mutableStateOf("") }
     // Never rememberSaveable: a test password must not outlive the screen.
@@ -304,7 +323,25 @@ private fun SettingsScreen(settings: Settings, prefs: Prefs) {
             }
         }
 
+        Section(stringResource(R.string.settings_updates_title))
+        Text(
+            stringResource(R.string.settings_updates_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        OutlinedButton(onClick = checkUpdates) {
+            Text(stringResource(R.string.settings_updates_check))
+        }
+
         Section(stringResource(R.string.settings_section_about))
+        OutlinedButton(onClick = reportProblem, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.settings_report_problem))
+        }
+        Text(
+            stringResource(R.string.settings_report_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         OutlinedButton(onClick = { context.startActivity(LicencesActivity.intent(context)) }) {
             Text(stringResource(R.string.licences_title))
         }

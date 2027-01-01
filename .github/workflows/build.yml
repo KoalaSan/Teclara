@@ -6,16 +6,13 @@ on:
     branches: [main]
 
 # Read-only by default: the build job runs a pull request's own code (Gradle executes the build
-# scripts on the branch), so its token must not be able to write. Only the dev release, which
-# runs on main alone, asks for more.
+# scripts on the branch), so its token must not be able to write.
 permissions:
   contents: read
 
 concurrency:
   group: build-${{ github.ref }}
-  # A pull request's older run is worthless once the branch is pushed again. A run on main is
-  # not: its last job deletes and re-creates the dev release, and cancelling it between the two
-  # would leave no release at all, so runs on main wait their turn instead.
+  # Cancel superseded PR runs; main runs may keep their build artifacts.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -29,6 +26,8 @@ jobs:
       DEV_KEYSTORE_BASE64: ${{ secrets.DEV_KEYSTORE_BASE64 }}
     steps:
       - uses: actions/checkout@v4
+      - name: Static suite checks
+        run: python3 scripts/check-suite.py
 
       - uses: actions/setup-java@v4
         with:
@@ -53,12 +52,12 @@ jobs:
         run: ./gradlew :app:checkDependencyLicences :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --no-daemon
 
       - name: Name the APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk hcboard-dev.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk Teclara-dev.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: hcboard-dev
-          path: hcboard-dev.apk
+          name: Teclara-dev
+          path: Teclara-dev.apk
           if-no-files-found: error
 
       - name: Keep the test and lint reports on failure
@@ -70,83 +69,3 @@ jobs:
             app/build/reports/tests/
             app/build/reports/lint-results-debug.html
           if-no-files-found: ignore
-
-  dev-release:
-    name: Re-create the dev pre-release
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: build
-    runs-on: ubuntu-latest
-    # Moves the dev tag and re-creates the release.
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/download-artifact@v4
-        with:
-          name: hcboard-dev
-
-      # One rolling pre-release, re-created on every push to main so it is always the newest
-      # release on the page; an edited release keeps the date it was first published and sinks.
-      # The tag is moved, never deleted: GitHub turns a release into a draft when its tag is
-      # deleted, and it did so asynchronously to a release re-created seconds later. Only the
-      # release object is removed, and the new one is created on the tag that is already there.
-      # The last loop fails the job if the new release is a draft, is not a pre-release, or has
-      # no APK on it, and looks again after a pause, because that conversion arrived late. It
-      # reads the release by id (see the note at the loop).
-      - name: Re-create the dev release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          notes="Latest build of \`main\` at ${GITHUB_SHA::7}: $(git log -1 --pretty=%s)
-
-          Built $(date -u +'%Y-%m-%d %H:%M UTC'). Debug build for testing, not a release.
-
-          Install: download \`hcboard-dev.apk\`, open it on the phone (allow installs from your browser or files app), then enable and select **hcboard** under Settings › System › Keyboard › On-screen keyboard. Or with adb: \`adb install -r hcboard-dev.apk\`."
-          # Every call is stamped: this step once took six minutes with nothing in the log to
-          # say which of them was slow.
-          say() { printf '%s %s\n' "$(date -u +%H:%M:%S)" "$1"; }
-          say "moving the dev tag"
-          git push --force origin "$GITHUB_SHA:refs/tags/dev"
-          # Only a missing release is skipped (the first run); a delete that fails stops here,
-          # with its own message, before anything else is touched.
-          say "deleting the previous release"
-          if gh release view dev >/dev/null 2>&1; then gh release delete dev --yes; fi
-          # The APK is uploaded after the release exists rather than handed to create: gh puts a
-          # create's assets on a draft and publishes only once the upload finishes, so the dev
-          # release was a draft — a 404 for anyone not signed in — for as long as a 17 MB upload
-          # took, six minutes on 2026-09-17. Published first, then the file.
-          say "creating the release"
-          # The API creates a missing tag from main's head where gh release create --verify-tag
-          # refused, so the tag pushed above is confirmed first, at this commit.
-          test "$(git ls-remote origin refs/tags/dev | cut -f1)" = "$GITHUB_SHA" || {
-            echo "The dev tag on origin is not at $GITHUB_SHA; not creating a release on it." >&2
-            exit 1
-          }
-          # Through the API, for the new release's id: the check below reads the release by id.
-          id="$(gh api "repos/$GITHUB_REPOSITORY/releases" -X POST -f tag_name=dev -f name="Dev build" \
-            -f body="$notes" -F prerelease=true -F draft=false --jq .id)"
-          say "created release $id"
-          # Publishing before the upload is what makes the window short, and it is also the one
-          # thing release immutability forbids: it refuses a change to a published release's
-          # assets. It is off for this repository (no rulesets, and this job has been clobbering
-          # the same asset for weeks). Turning it on means giving up either the short window or
-          # the re-created release: upload to a draft and publish afterwards, or stop deleting
-          # the release and edit it in place, which costs the top spot on the releases page.
-          say "uploading the APK"
-          gh release upload dev hcboard-dev.apk --clobber || {
-            echo "The upload failed; GitHub's own error is above. \"already exists\" means the APK is on the release already; a refusal to change a published release means release immutability was turned on (see the note above)." >&2
-            exit 1
-          }
-          # Read by id, never by tag or from the list. Since 2026-09-23 GitHub has answered
-          # /releases/tags/dev and /releases with a stale copy of a just re-created release, its
-          # APK missing, for minutes (while the release by id, the page and the download all had
-          # it): four pushes failed on "0 assets", and a re-upload was refused with "already
-          # exists". The second look, 20 s on, is for the late draft conversion described above.
-          say "checking what the release ended up as"
-          for pause in 0 20; do
-            sleep "$pause"
-            state="$(gh api "repos/$GITHUB_REPOSITORY/releases/$id" --jq '"\(.draft) \(.prerelease) \([.assets[] | select(.name == "hcboard-dev.apk" and .state == "uploaded")] | length)"')"
-            say "draft/prerelease/APKs = $state"
-            test "$state" = "false true 1"
-          done

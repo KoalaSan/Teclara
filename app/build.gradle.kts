@@ -274,11 +274,11 @@ android {
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "net.matasar.keyboard"
+        applicationId = "es.koalasan.teclara"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 10
-        versionName = "5.4.0"
+        versionCode = 1
+        versionName = "1.0.0"
         // The commit a build came from, for the diagnostics on the settings screen. CI sets
         // HCBOARD_COMMIT (a pull request's head, not GitHub's merge commit); anything that is not
         // a full hash, including no variable at all, reads "local build". Checked, because it is
@@ -315,6 +315,8 @@ android {
 
     buildTypes {
         debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-dev"
             if (devKeystore != null) signingConfig = signingConfigs.getByName("dev")
         }
         release {

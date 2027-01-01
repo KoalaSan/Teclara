@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Foreground Settings release updater only; the IME has no network call sites. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <!-- The key button names the password manager the user picked and opens it, and package
          visibility hides every other app by default: without this the sheet cannot read the
          manager's name or launch it, and says no manager is set. Only apps that offer autofill or
@@ -29,6 +33,7 @@
 
     <application
         android:allowBackup="true"
+        android:usesCleartextTraffic="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
@@ -36,8 +41,18 @@
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.suiteupdates"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/suite_update_paths" />
+        </provider>
+
         <activity
-            android:name=".onboarding.EnableActivity"
+            android:name="net.matasar.keyboard.onboarding.EnableActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -46,39 +61,39 @@
         </activity>
 
         <activity
-            android:name=".settings.SettingsActivity"
+            android:name="net.matasar.keyboard.settings.SettingsActivity"
             android:exported="true"
             android:label="@string/settings_title"
             android:windowSoftInputMode="adjustResize" />
 
         <!-- Where macros are built from blocks; opened from settings and from the keyboard's macro sheet. -->
         <activity
-            android:name=".macro.MacrosActivity"
+            android:name="net.matasar.keyboard.macro.MacrosActivity"
             android:exported="false"
             android:label="@string/macros_title"
             android:windowSoftInputMode="adjustResize" />
 
         <!-- Where the user adds words to the dictionaries or blocks them; opened from settings. -->
         <activity
-            android:name=".settings.CustomWordsActivity"
+            android:name="net.matasar.keyboard.settings.CustomWordsActivity"
             android:exported="false"
             android:label="@string/words_title"
             android:windowSoftInputMode="adjustResize" />
 
         <activity
-            android:name=".settings.LanguagesActivity"
+            android:name="net.matasar.keyboard.settings.LanguagesActivity"
             android:exported="false"
             android:label="@string/languages_title" />
 
         <!-- Where the user picks and arranges the buttons on the top toolbar; opened from settings. -->
         <activity
-            android:name=".settings.ToolbarActivity"
+            android:name="net.matasar.keyboard.settings.ToolbarActivity"
             android:exported="false"
             android:label="@string/toolbar_title" />
 
         <!-- The licence and notice texts the APK carries; opened from settings. -->
         <activity
-            android:name=".settings.LicencesActivity"
+            android:name="net.matasar.keyboard.settings.LicencesActivity"
             android:exported="false"
             android:label="@string/licences_title" />
 
@@ -86,17 +101,17 @@
              Its own task, so closing it lands back in the app the password is for; kept out of
              recents and history, so it is never a way back to a filled form. -->
         <activity
-            android:name=".autofill.FillActivity"
+            android:name="net.matasar.keyboard.autofill.FillActivity"
             android:exported="false"
             android:excludeFromRecents="true"
             android:noHistory="true"
-            android:taskAffinity="net.matasar.keyboard.fill"
+            android:taskAffinity="${applicationId}.fill"
             android:label="@string/fill_title"
             android:theme="@style/Theme.Hcboard.Fill"
             android:windowSoftInputMode="stateAlwaysVisible|adjustResize" />
 
         <service
-            android:name=".ime.KeyboardService"
+            android:name="net.matasar.keyboard.ime.KeyboardService"
             android:exported="true"
             android:label="@string/ime_label"
             android:permission="android.permission.BIND_INPUT_METHOD">

@@ -68,35 +68,95 @@ val LocalKeyboardColors = staticCompositionLocalOf<KeyboardColors> {
     error("KeyboardColors are only available inside KeyboardTheme")
 }
 
-/** Fixed seed used below Android 12, where there is no wallpaper palette to follow. */
-private val FallbackLight = lightColorScheme(
-    primary = Color(0xFF415F91),
+/** Shared Android suite semantic colors, fixed by default on every API level. */
+internal val SuiteLight = lightColorScheme(
+    primary = Color(0xFF2E7D5B),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFD6E3FF),
-    onPrimaryContainer = Color(0xFF0F2F5E),
-    surface = Color(0xFFF7F9FC),
-    onSurface = Color(0xFF1B1C1F),
-    onSurfaceVariant = Color(0xFF5C5F66),
-    surfaceBright = Color(0xFFFFFFFF),
-    surfaceContainer = Color(0xFFE6EAF1),
-    surfaceContainerHigh = Color(0xFFD2D9E5),
-    surfaceContainerHighest = Color(0xFFC9D3E3),
-    outlineVariant = Color(0xFFC4C7CF),
+    primaryContainer = Color(0xFFA5F0C9),
+    onPrimaryContainer = Color(0xFF103D2A),
+    inversePrimary = Color(0xFF8AD8B0),
+    secondary = Color(0xFF7950C4),
+    onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFFEADDFF),
+    onSecondaryContainer = Color(0xFF38206E),
+    tertiary = Color(0xFF50665D),
+    onTertiary = Color(0xFFFFFFFF),
+    tertiaryContainer = Color(0xFFD3EBDD),
+    onTertiaryContainer = Color(0xFF19362B),
+    background = Color(0xFFF7F9F6),
+    onBackground = Color(0xFF19211C),
+    surface = Color(0xFFF7F9F6),
+    onSurface = Color(0xFF19211C),
+    surfaceVariant = Color(0xFFDEE8E0),
+    onSurfaceVariant = Color(0xFF404A43),
+    surfaceTint = Color(0xFF2E7D5B),
+    inverseSurface = Color(0xFF2C352E),
+    inverseOnSurface = Color(0xFFEBF3EC),
+    error = Color(0xFFBA1A1A),
+    onError = Color(0xFFFFFFFF),
+    errorContainer = Color(0xFFFFDAD6),
+    onErrorContainer = Color(0xFF410002),
+    outline = Color(0xFF6E7970),
+    outlineVariant = Color(0xFFBFCBC0),
+    scrim = Color(0xFF000000),
+    surfaceBright = Color(0xFFF7F9F6),
+    surfaceDim = Color(0xFFD8DFD8),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF0F5F0),
+    surfaceContainer = Color(0xFFEAF0EA),
+    surfaceContainerHigh = Color(0xFFE4EBE4),
+    surfaceContainerHighest = Color(0xFFDCE5DD),
 )
 
-private val FallbackDark = darkColorScheme(
-    primary = Color(0xFFAAC7FF),
-    onPrimary = Color(0xFF0A305F),
-    primaryContainer = Color(0xFF284777),
-    onPrimaryContainer = Color(0xFFD6E3FF),
-    surface = Color(0xFF101214),
-    onSurface = Color(0xFFE3E2E6),
-    onSurfaceVariant = Color(0xFF8E9099),
-    surfaceBright = Color(0xFF35393F),
-    surfaceContainer = Color(0xFF1B1D20),
-    surfaceContainerHigh = Color(0xFF272A2F),
-    surfaceContainerHighest = Color(0xFF44484F),
-    outlineVariant = Color(0xFF43474E),
+internal val SuiteDark = darkColorScheme(
+    primary = Color(0xFF8AD8B0),
+    onPrimary = Color(0xFF113B28),
+    primaryContainer = Color(0xFF20573E),
+    onPrimaryContainer = Color(0xFFA5F0C9),
+    inversePrimary = Color(0xFF2E7D5B),
+    secondary = Color(0xFFD8C2FF),
+    onSecondary = Color(0xFF3C2373),
+    secondaryContainer = Color(0xFF563995),
+    onSecondaryContainer = Color(0xFFF0E4FF),
+    tertiary = Color(0xFFB4D3C3),
+    onTertiary = Color(0xFF23392F),
+    tertiaryContainer = Color(0xFF354F44),
+    onTertiaryContainer = Color(0xFFD3EBDD),
+    background = Color(0xFF101510),
+    onBackground = Color(0xFFE1E9E1),
+    surface = Color(0xFF101510),
+    onSurface = Color(0xFFE1E9E1),
+    surfaceVariant = Color(0xFF404A43),
+    onSurfaceVariant = Color(0xFFC2CDC3),
+    surfaceTint = Color(0xFF8AD8B0),
+    inverseSurface = Color(0xFFE1E9E1),
+    inverseOnSurface = Color(0xFF2C352E),
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005),
+    errorContainer = Color(0xFF93000A),
+    onErrorContainer = Color(0xFFFFDAD6),
+    outline = Color(0xFF8A988C),
+    outlineVariant = Color(0xFF404A43),
+    scrim = Color(0xFF000000),
+    surfaceBright = Color(0xFF343E36),
+    surfaceDim = Color(0xFF101510),
+    surfaceContainerLowest = Color(0xFF0B100C),
+    surfaceContainerLow = Color(0xFF171E18),
+    surfaceContainer = Color(0xFF1D251E),
+    surfaceContainerHigh = Color(0xFF263027),
+    surfaceContainerHighest = Color(0xFF303B31),
+)
+
+internal fun ColorScheme.amoledSurfaces() = copy(
+    background = Color(0xFF000000),
+    surface = Color(0xFF000000),
+    surfaceDim = Color(0xFF000000),
+    surfaceContainerLowest = Color(0xFF000000),
+    surfaceContainerLow = Color(0xFF0B0B0B),
+    surfaceContainer = Color(0xFF111111),
+    surfaceContainerHigh = Color(0xFF191919),
+    surfaceContainerHighest = Color(0xFF222222),
+    surfaceBright = Color(0xFF222222),
 )
 
 internal fun ColorScheme.toKeyboardColors(dark: Boolean): KeyboardColors = KeyboardColors(
@@ -117,8 +177,8 @@ internal fun ColorScheme.toKeyboardColors(dark: Boolean): KeyboardColors = Keybo
     popup = if (dark) surfaceContainerHighest else surfaceBright,
     onPopup = onSurface,
     icon = onSurfaceVariant,
-    chip = primaryContainer,
-    onChip = onPrimaryContainer,
+    chip = secondaryContainer,
+    onChip = onSecondaryContainer,
     subtle = onSurfaceVariant,
     legend = onSurfaceVariant.copy(alpha = 0.55f),
     keyShadow = if (dark) Color(0x80000000) else Color(0x29000000),
@@ -184,28 +244,28 @@ internal fun KeyboardColors.black(): KeyboardColors = copy(
 )
 
 /**
- * Applies the Material 3 scheme (dynamic on Android 12+, fixed below) and exposes
+ * Applies the Material 3 fixed scheme (Material You is opt-in on Android 12+) and exposes
  * [LocalKeyboardColors] for the keyboard composables.
  *
  * @param darkTheme null follows the system; true or false forces it (the theme setting).
  * @param black the Black theme: the dark scheme's accents on [BlackPalette]'s surfaces.
- * @param accent the highlight: the phone's palette, or a fixed one in place of its four accent roles.
+ * @param accent the highlight: the suite palette by default, optional Material You or custom accent tones.
  */
 @Composable
 fun KeyboardTheme(
     darkTheme: Boolean? = null,
     black: Boolean = false,
-    accent: AccentColour = AccentColour.SYSTEM,
+    accent: AccentColour = AccentColour.SUITE,
     content: @Composable () -> Unit,
 ) {
     val dark = black || (darkTheme ?: isSystemInDarkTheme())
     val context = LocalContext.current
     val scheme = when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
+        accent == AccentColour.SYSTEM && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
             if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        dark -> FallbackDark
-        else -> FallbackLight
-    }.withAccent(accent, dark)
+        dark -> SuiteDark
+        else -> SuiteLight
+    }.withAccent(accent, dark).let { if (black) it.amoledSurfaces() else it }
     MaterialTheme(colorScheme = scheme) {
         val colors = scheme.toKeyboardColors(dark).let {
             when {

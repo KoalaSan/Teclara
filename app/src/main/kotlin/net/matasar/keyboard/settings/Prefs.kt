@@ -61,7 +61,7 @@ data class Settings(
     val voiceKeyboard: String? = null,
     val theme: ThemeChoice = ThemeChoice.SYSTEM,
     /** The highlight colour: the phone's palette, or one of the swatches. */
-    val accent: AccentColour = AccentColour.SYSTEM,
+    val accent: AccentColour = AccentColour.SUITE,
     val splitKeyboard: SplitMode = SplitMode.AUTO,
     val editingShortcuts: Boolean = true,
     val doubleTapLock: Boolean = true,
@@ -239,7 +239,7 @@ class Prefs(private val context: Context) {
             },
             voiceKeyboard = p[VOICE_KEYBOARD],
             theme = p[THEME]?.let { runCatching { ThemeChoice.valueOf(it) }.getOrNull() } ?: ThemeChoice.SYSTEM,
-            accent = p[ACCENT]?.let { runCatching { AccentColour.valueOf(it) }.getOrNull() } ?: AccentColour.SYSTEM,
+            accent = p[ACCENT]?.let { runCatching { AccentColour.valueOf(it) }.getOrNull() } ?: AccentColour.SUITE,
             splitKeyboard = p[SPLIT_KEYBOARD]?.let { runCatching { SplitMode.valueOf(it) }.getOrNull() } ?: SplitMode.AUTO,
             editingShortcuts = p[EDITING_SHORTCUTS] ?: true,
             doubleTapLock = p[DOUBLE_TAP_LOCK] ?: true,

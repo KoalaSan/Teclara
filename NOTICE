@@ -1,3 +1,8 @@
+Teclara
+Independent adaptation of hcboard (https://github.com/matasarei/hcboard), based on commit
+8f545b8ddedbfe4f2907fb5e4f6704ad18579c36. Teclara modifications: application identity,
+Material 3 green/purple palette, and a GitHub release updater. Original notices follow.
+
 hcboard
 Copyright 2026 Yevhen Matasar
 

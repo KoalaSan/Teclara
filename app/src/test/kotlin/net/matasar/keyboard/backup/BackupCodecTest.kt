@@ -82,11 +82,11 @@ class BackupCodecTest {
     }
 
     @Test
-    fun `a backup made before the accent colour reads the phone's palette`() {
+    fun `a backup made before the accent colour uses the Teclara palette`() {
         val text = encode(emptyList(), passphrase = null)
         val old = text.replace(Regex(",?\\s*\"accent\":\\s*\"[A-Z]+\""), "")
         assertTrue("accent" !in old, "the accent was not taken out of the file")
-        assertEquals(AccentColour.SYSTEM, BackupCodec.open(BackupCodec.read(old), null).settings.accent)
+        assertEquals(AccentColour.SUITE, BackupCodec.open(BackupCodec.read(old), null).settings.accent)
     }
 
     @Test
