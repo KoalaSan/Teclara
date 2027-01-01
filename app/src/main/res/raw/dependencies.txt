@@ -1,12 +1,21 @@
+Android Software Development Kit License
+
+- com.google.*, 3 modules
+
 Apache License 2.0
 
-- androidx.* (Jetpack and Jetpack Compose), 102 modules
-- com.google.guava:listenablefuture
-- com.squareup.okio:okio-jvm
-- com.squareup.okio:okio
+- androidx.* (Jetpack and Jetpack Compose), 116 modules
+- com.google.*, 8 modules
+- com.squareup.*, 3 modules
+- javax.inject:javax.inject
 - org.jetbrains.* (Kotlin and kotlinx), 11 modules
 - org.jspecify:jspecify
 
 BSD 3-Clause
 
 - androidx.datastore:datastore-preferences-external-protobuf
+
+ML Kit Terms of Service
+
+- com.google.mlkit:common
+- com.google.mlkit:translate

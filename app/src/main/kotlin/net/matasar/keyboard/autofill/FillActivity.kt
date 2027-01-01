@@ -182,7 +182,7 @@ const val FILL_SCREEN_IME_OPTION = "net.matasar.keyboard.fillScreen"
  * A field of the fill screen. With [onFilled], an autofilled text goes there and the field stays
  * empty; without it the field fills as usual.
  */
-@SuppressLint("ViewConstructor") // built in code only, never inflated
+@SuppressLint("ViewConstructor", "AppCompatCustomView") // native Activity and platform autofill; AppCompat is only a translation dependency
 private class FillField(context: Context, private val onFilled: ((CharSequence) -> Unit)?) : EditText(context) {
 
     init {

@@ -87,7 +87,7 @@ fun TranslationPanel(actions: ToolbarActions, initialText: String?) {
 @Composable
 private fun LanguageSelect(label: String, tag: String, enabled: Boolean, modifier: Modifier = Modifier, select: (String) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
-    val locale = Locale.getDefault()
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     fun name(value: String) = Locale.forLanguageTag(value).getDisplayLanguage(locale).ifBlank { value }
     androidx.compose.foundation.layout.Box(modifier) {
         OutlinedButton(onClick = { expanded = true }, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
