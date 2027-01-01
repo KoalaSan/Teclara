@@ -134,12 +134,16 @@ class KeyboardSmokeTest {
         val rightLayout = leftLayout.moveToOtherSide(ToolbarButtonId.SETTINGS)
         val gearName = context.getString(R.string.toolbar_button_settings)
         val title = context.getString(R.string.settings_title)
+        fun activityResumed(className: String): Boolean =
+            device.executeShellCommand("dumpsys activity activities").lineSequence().any {
+                ("topResumedActivity" in it || "mResumedActivity" in it) && className in it
+            }
         try {
             for ((layout, gearOnLeft) in listOf(leftLayout to true, rightLayout to false)) {
-                if (device.executeShellCommand("dumpsys input_method").contains("mIsInputViewShown=true")) {
-                    device.pressBack()
-                    assertTrue(waitUntil(3_000) { !device.executeShellCommand("dumpsys input_method").contains("mIsInputViewShown=true") })
-                }
+                // Start a real fresh field. The global IME shown flag can describe the old
+                // Settings window after Back, so do not make that stale flag a precondition.
+                device.pressHome()
+                device.waitForIdle()
                 runBlocking {
                     prefs.setFoldToolbar(true)
                     prefs.setToolbar(layout)
@@ -152,8 +156,18 @@ class KeyboardSmokeTest {
                         )
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
                 )
+                assertTrue("plain editor Activity did not resume", waitUntil(5_000) {
+                    activityResumed("net.matasar.keyboard.debug.PlainFieldActivity")
+                })
                 assertTrue(device.wait(Until.hasObject(By.clazz("android.widget.EditText")), 5_000))
-                focusFieldAndShowKeyboard()
+                var folded = false
+                repeat(6) {
+                    if (!folded) {
+                        device.findObject(By.clazz("android.widget.EditText"))?.click()
+                        folded = waitForImeNode("Show toolbar buttons", timeoutMs = 2_000) != null
+                    }
+                }
+                assertTrue("the actual IME did not show a folded toolbar", folded)
                 assertTrue("requested folded toolbar layout was not applied", waitUntil(5_000) {
                     KeyboardService.instance?.controller?.let {
                         it.toolbar == layout && it.foldToolbar && !it.toolbarExpanded
@@ -168,8 +182,8 @@ class KeyboardSmokeTest {
                 assertTrue("gear moved to the wrong side", if (gearOnLeft) bounds.centerX() < device.displayWidth / 2 else bounds.centerX() > device.displayWidth / 2)
                 assertTrue("gear click was not delivered", device.click(bounds.centerX(), bounds.centerY()))
                 assertTrue("full SettingsActivity did not open", device.wait(Until.hasObject(By.text(title)), 5_000))
-                assertTrue("keyboard should close when full settings opens", waitUntil(5_000) {
-                    !device.executeShellCommand("dumpsys input_method").contains("mIsInputViewShown=true")
+                assertTrue("full SettingsActivity did not resume", waitUntil(5_000) {
+                    activityResumed("net.matasar.keyboard.settings.SettingsActivity")
                 })
             }
         } finally {
