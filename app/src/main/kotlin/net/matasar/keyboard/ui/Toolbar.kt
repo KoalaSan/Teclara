@@ -34,6 +34,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -78,10 +79,10 @@ interface ToolbarActions {
 /**
  * The 44 dp strip above the keys: configurable buttons on the left and right from [layout], with
  * the chip or autofill suggestions in the middle. While a word is being typed its [candidates]
- * take the whole strip but the chevron that closes them, so the words get the width. Where the
+ * take the middle, retaining the gear and the chevron that closes candidates. Where the
  * strip is [collapsible] (the phone board) only the larger visible side folds behind a chevron
- * until [expanded] (left on a tie, never a side with one or fewer buttons), leaving the middle
- * their room.
+ * until [expanded] (left on a tie, never a side with one or fewer buttons). The gear stays
+ * visible on its configured side in both modes; the saved layout and folding preference are unchanged.
  */
 @Composable
 fun Toolbar(
@@ -119,8 +120,11 @@ fun Toolbar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (candidates != null) {
+            val gearSide = layout.settingsGearSide()
+            if (gearSide == ToolbarSide.LEFT) SettingsToolbarButton(actions, settingsSheetOpen, haptics)
             ToolbarButton(R.drawable.ic_arrow_left, "Close suggestions", haptics = haptics) { onCollapseCandidates() }
             CandidateStrip(candidates, onPickCandidate, modifier = Modifier.weight(1f))
+            if (gearSide == ToolbarSide.RIGHT) SettingsToolbarButton(actions, settingsSheetOpen, haptics)
         } else {
             val visibleLeft = layout.left.filter { it != ToolbarButtonId.VOICE || voice }
             val visibleRight = layout.right.filter { it != ToolbarButtonId.VOICE || voice }
@@ -130,12 +134,13 @@ fun Toolbar(
             val rightFolded = foldingSide == ToolbarSide.RIGHT && !expanded &&
                 !visibleRight.hasOpenSheet(sheetOpen, macroSheetOpen, settingsSheetOpen, emojiBalloonOpen, emoticonBalloonOpen)
 
-            if (leftFolded) {
-                ToolbarButton(R.drawable.ic_arrow_right, "Show toolbar buttons", haptics = haptics) { onExpand() }
-            } else if (visibleLeft.isNotEmpty()) {
+            if (leftFolded || visibleLeft.isNotEmpty()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    visibleLeft.forEach { id ->
+                    visibleLeft.visibleWhenFolded(leftFolded).forEach { id ->
                         ToolbarItem(id, actions, sheetOpen, macroSheetOpen, settingsSheetOpen, emojiBalloonOpen, emoticonBalloonOpen, haptics, onEmojiAnchor, onEmoticonAnchor)
+                    }
+                    if (leftFolded) {
+                        ToolbarButton(R.drawable.ic_arrow_right, "Show toolbar buttons", haptics = haptics) { onExpand() }
                     }
                 }
             }
@@ -145,11 +150,12 @@ fun Toolbar(
                     chipText != null -> ModifierChip(chipText)
                 }
             }
-            if (rightFolded) {
-                ToolbarButton(R.drawable.ic_arrow_left, "Show toolbar buttons", haptics = haptics) { onExpand() }
-            } else if (visibleRight.isNotEmpty()) {
+            if (rightFolded || visibleRight.isNotEmpty()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    visibleRight.forEach { id ->
+                    if (rightFolded) {
+                        ToolbarButton(R.drawable.ic_arrow_left, "Show toolbar buttons", haptics = haptics) { onExpand() }
+                    }
+                    visibleRight.visibleWhenFolded(rightFolded).forEach { id ->
                         ToolbarItem(id, actions, sheetOpen, macroSheetOpen, settingsSheetOpen, emojiBalloonOpen, emoticonBalloonOpen, haptics, onEmojiAnchor, onEmoticonAnchor)
                     }
                 }
@@ -157,6 +163,14 @@ fun Toolbar(
         }
     }
 }
+
+/** Folding hides optional buttons, never the only route to full settings. */
+internal fun List<ToolbarButtonId>.visibleWhenFolded(folded: Boolean): List<ToolbarButtonId> =
+    if (folded) filter { it == ToolbarButtonId.SETTINGS } else this
+
+/** Layouts are sanitized before use; the gear remains on the configured physical side. */
+internal fun ToolbarLayout.settingsGearSide(): ToolbarSide =
+    if (ToolbarButtonId.SETTINGS in right) ToolbarSide.RIGHT else ToolbarSide.LEFT
 
 internal fun List<ToolbarButtonId>.hasOpenSheet(
     sheetOpen: Boolean,
@@ -196,9 +210,7 @@ private fun ToolbarItem(
     onEmoticonAnchor: (Rect) -> Unit,
 ) {
     when (id) {
-        ToolbarButtonId.SETTINGS -> ToolbarButton(R.drawable.ic_settings, "Settings", active = settingsSheetOpen, haptics = haptics) {
-            actions.openSettings()
-        }
+        ToolbarButtonId.SETTINGS -> SettingsToolbarButton(actions, settingsSheetOpen, haptics)
         ToolbarButtonId.PASSWORDS -> ToolbarButton(R.drawable.ic_key, "Password manager", active = sheetOpen, haptics = haptics) {
             actions.toggleManagerSheet()
         }
@@ -233,6 +245,16 @@ private fun ToolbarItem(
             actions.toggleEmoticonBalloon()
         }
     }
+}
+
+@Composable
+private fun SettingsToolbarButton(actions: ToolbarActions, active: Boolean, haptics: Boolean) {
+    ToolbarButton(
+        R.drawable.ic_settings,
+        stringResource(R.string.toolbar_button_settings),
+        active = active,
+        haptics = haptics,
+    ) { actions.openSettings() }
 }
 
 /**

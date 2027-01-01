@@ -1,0 +1,101 @@
+name: Review always-visible Teclara settings gear
+
+on:
+  push:
+    branches: [suite/gear-visible]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gear-review-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    if: github.repository == 'KoalaSan/Teclara'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Static suite checks
+        run: python3 scripts/check-suite.py
+      - name: Install Android SDK
+        run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install 'platforms;android-37.0' 'build-tools;37.0.0'
+      - name: Tests, licences, lint and unsigned release
+        run: |
+          set -euo pipefail
+          mkdir -p review
+          env -u HCBOARD_RELEASE_KEYSTORE -u HCBOARD_RELEASE_KEYSTORE_PASSWORD -u HCBOARD_RELEASE_KEY_ALIAS -u HCBOARD_RELEASE_KEY_PASSWORD \
+            ./gradlew --no-daemon :app:checkDependencyLicences :app:testDebugUnitTest :app:lintDebug :app:lintRelease :app:assembleRelease 2>&1 | tee review/build.log
+      - name: Check real unsigned production APK metadata
+        run: |
+          set -euo pipefail
+          apk=app/build/outputs/apk/release/app-release-unsigned.apk
+          test -s "$apk"
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          "$tools/aapt2" dump badging "$apk" > review/apk-badging.txt
+          grep -F "package: name='es.koalasan.teclara' versionCode='4' versionName='1.0.3'" review/apk-badging.txt
+          ! grep -q '^application-debuggable' review/apk-badging.txt
+          if "$tools/apksigner" verify "$apk" > review/unsigned-check.txt 2>&1; then
+            echo "::error::Unexpected signed release APK"
+            exit 1
+          fi
+          sha256sum "$apk" > review/SHA256SUMS.txt
+      - name: Keep build and test reports only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Teclara-gear-quality
+          path: |
+            review/
+            app/build/reports/lint-results-*.html
+            app/build/test-results/
+          retention-days: 7
+
+  actual-ime:
+    if: github.repository == 'KoalaSan/Teclara'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Prepare Android SDK and KVM
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-37.0' 'build-tools;37.0.0'
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Tap the settings gear on a real disposable Android IME
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-boot-timeout: 360
+          script: ./gradlew --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=net.matasar.keyboard.KeyboardSmokeTest#foldedGearOpensFullSettingsOnEitherSide
+      - name: Keep synthetic UI test reports only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Teclara-gear-ime-test
+          path: app/build/outputs/androidTest-results/connected/
+          if-no-files-found: warn
+          retention-days: 7

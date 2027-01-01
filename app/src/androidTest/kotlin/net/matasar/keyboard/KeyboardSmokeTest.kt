@@ -13,10 +13,13 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
 import net.matasar.keyboard.layout.Languages
 import net.matasar.keyboard.layout.LayerId
 import net.matasar.keyboard.settings.Prefs
 import net.matasar.keyboard.settings.SettingsActivity
+import net.matasar.keyboard.settings.ToolbarButtonId
+import net.matasar.keyboard.settings.ToolbarLayout
 import net.matasar.keyboard.ui.Dimens
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -116,6 +119,65 @@ class KeyboardSmokeTest {
             shown = waitUntil(2_000) { device.executeShellCommand("dumpsys input_method").contains("mIsInputViewShown=true") }
         }
         assertTrue("keyboard never showed (touch exploration: ${device.executeShellCommand("dumpsys accessibility").contains("touchExplorationEnabled=true")})", shown)
+    }
+
+    /** Both physical placements remain reachable without expanding the strip; tapping opens the full activity. */
+    @Test
+    fun foldedGearOpensFullSettingsOnEitherSide() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val prefs = Prefs(context)
+        val before = runBlocking { prefs.settings.first() }
+        val leftLayout = ToolbarLayout(
+            left = listOf(ToolbarButtonId.SETTINGS, ToolbarButtonId.PASSWORDS, ToolbarButtonId.MACROS),
+            right = listOf(ToolbarButtonId.PASTE, ToolbarButtonId.HIDE),
+        )
+        val rightLayout = leftLayout.moveToOtherSide(ToolbarButtonId.SETTINGS)
+        val gearName = context.getString(R.string.toolbar_button_settings)
+        val title = context.getString(R.string.settings_title)
+        try {
+            for ((layout, gearOnLeft) in listOf(leftLayout to true, rightLayout to false)) {
+                if (device.executeShellCommand("dumpsys input_method").contains("mIsInputViewShown=true")) {
+                    device.pressBack()
+                    assertTrue(waitUntil(3_000) { !device.executeShellCommand("dumpsys input_method").contains("mIsInputViewShown=true") })
+                }
+                runBlocking {
+                    prefs.setFoldToolbar(true)
+                    prefs.setToolbar(layout)
+                }
+                context.startActivity(
+                    Intent(context, net.matasar.keyboard.debug.PlainFieldActivity::class.java)
+                        .putExtra(
+                            net.matasar.keyboard.debug.PlainFieldActivity.EXTRA_INPUT_TYPE,
+                            android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS,
+                        )
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+                )
+                assertTrue(device.wait(Until.hasObject(By.clazz("android.widget.EditText")), 5_000))
+                focusFieldAndShowKeyboard()
+                assertTrue("requested folded toolbar layout was not applied", waitUntil(5_000) {
+                    KeyboardService.instance?.controller?.let {
+                        it.toolbar == layout && it.foldToolbar && !it.toolbarExpanded
+                    } == true
+                })
+                assertNotNull("the toolbar did not fold", waitForImeNode("Show toolbar buttons"))
+                val gear = waitForImeNode(gearName)
+                assertNotNull("gear hidden while its side is folded", gear)
+                assertEquals("duplicate settings gear", 1, describeImeNodes().split(", ").count { it == gearName })
+                val bounds = android.graphics.Rect()
+                gear!!.getBoundsInScreen(bounds)
+                assertTrue("gear moved to the wrong side", if (gearOnLeft) bounds.centerX() < device.displayWidth / 2 else bounds.centerX() > device.displayWidth / 2)
+                assertTrue("gear click was not delivered", device.click(bounds.centerX(), bounds.centerY()))
+                assertTrue("full SettingsActivity did not open", device.wait(Until.hasObject(By.text(title)), 5_000))
+                assertTrue("keyboard should close when full settings opens", waitUntil(5_000) {
+                    !device.executeShellCommand("dumpsys input_method").contains("mIsInputViewShown=true")
+                })
+            }
+        } finally {
+            runBlocking {
+                prefs.setToolbar(before.toolbar)
+                prefs.setFoldToolbar(before.foldToolbar)
+            }
+        }
     }
 
     @Test

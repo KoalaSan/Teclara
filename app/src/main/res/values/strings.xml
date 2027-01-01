@@ -98,7 +98,7 @@
     <string name="settings_always_show_toolbar">Always show toolbar buttons</string>
     <string name="settings_toolbar_open">Configure toolbar</string>
     <string name="toolbar_title">Toolbar</string>
-    <string name="toolbar_preview_hint">Up to %1$d buttons per side. On a phone, the larger side folds when toolbar folding is on.</string>
+    <string name="toolbar_preview_hint">Up to %1$d buttons per side. On a phone, the larger side folds when toolbar folding is on. Settings stays visible.</string>
     <string name="toolbar_side_left">Left (%1$d/%2$d)</string>
     <string name="toolbar_side_right">Right (%1$d/%2$d)</string>
     <string name="toolbar_side_empty">No buttons on this side.</string>

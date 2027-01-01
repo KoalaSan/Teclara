@@ -73,7 +73,7 @@
     <string name="settings_always_show_toolbar">Mostrar siempre los botones de la barra</string>
     <string name="settings_toolbar_open">Configurar barra de herramientas</string>
     <string name="toolbar_title">Barra de herramientas</string>
-    <string name="toolbar_preview_hint">Hasta %1$d botones por lado. En el teléfono, el lado más grande se pliega si está habilitada la barra plegable.</string>
+    <string name="toolbar_preview_hint">Hasta %1$d botones por lado. En el teléfono, el lado más grande se pliega si está habilitada la barra plegable. El engranaje de Ajustes sigue visible.</string>
     <string name="toolbar_side_left">Izquierda (%1$d/%2$d)</string>
     <string name="toolbar_side_right">Derecha (%1$d/%2$d)</string>
     <string name="toolbar_side_empty">No hay botones en este lado.</string>
