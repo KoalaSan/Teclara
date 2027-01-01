@@ -35,7 +35,11 @@ class LicenceReflowTest {
         val glide = lines.single { it.startsWith("- The glide-typing classifier") }
         assertTrue(glide.endsWith("Modifications are marked in the file header."), glide)
         assertTrue(lines.any { it.startsWith("- The Ukrainian word list") && it.contains("CC BY 4.0") })
-        assertEquals("hcboard", lines.first())
+        // The fork introduces its own heading but must retain the original hcboard notice.
+        assertEquals("Teclara", lines.first())
+        val originalNotice = lines.indexOf("hcboard")
+        assertTrue(originalNotice > 0, "Original hcboard attribution missing")
+        assertEquals("Copyright 2026 Yevhen Matasar", lines[originalNotice + 1])
     }
 
     @Test
