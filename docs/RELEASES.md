@@ -37,3 +37,5 @@ Desde Ajustes → Actualizaciones, la app solicita instalaciones de versiones nu
 ## Estado
 
 Los artefactos debug de CI están verificados, pero una primera versión estable todavía requiere la configuración de firma persistente y una revisión física. Configuración de secretos y publicación quedan bajo control del propietario.
+
+**Entornos de firma y publicación:** configurar los secretos de la clave únicamente en el entorno `teclara-signing`, limitado a `main`. Mantener `RELEASE_SIGNER_SHA256` como variable no secreta del repositorio para ambas fases. El trabajo de publicación se ejecuta en `teclara-production`, igualmente limitado a `main`. Ejecutar manualmente desde `main` indicando el tag/commit revisado.
