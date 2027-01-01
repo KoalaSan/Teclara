@@ -1,0 +1,44 @@
+name: Validate Teclara test APK
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Preparar SDK Android
+        run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install 'platforms;android-37.0' 'build-tools;36.0.0' 'build-tools;37.0.0'
+      - name: Compilar y probar
+        run: |
+          set -o pipefail
+          mkdir -p reports
+          bash gradlew --no-daemon :app:assembleDebug :app:testDebugUnitTest 2>&1 | tee reports/build.log
+      - name: Verificar paquete y firma de prueba
+        run: |
+          set -euo pipefail
+          APK=$(find app/build/outputs/apk/debug -name '*.apk' -print -quit)
+          test -n "$APK"
+          "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump badging "$APK" > reports/apk-info.txt
+          grep -F "package: name='es.koalasan.teclara.debug'" reports/apk-info.txt
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$APK" > reports/apk-signature.txt
+          sha256sum "$APK" > reports/SHA256SUMS
+          cp "$APK" reports/Teclara-debug-test-only.apk
+      - name: Guardar diagnóstico y APK de prueba, sin publicar release
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Teclara-diagnostico-${{ github.run_id }}
+          path: |
+            reports/
+            app/build/reports/tests/
+            app/build/test-results/
+          retention-days: 14
