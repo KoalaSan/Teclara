@@ -9,7 +9,7 @@ open the launcher setup screen, enable Teclara in Android settings, select it, t
 The fork retains hcboard source history, Apache-2.0 and all third-party notices. The update module
 may only be invoked from the foreground settings activity; never add a call site to the IME,
 input dispatcher, dictionary, password manager or macro modules. No user or typing content may be
-sent to the updater. The voluntary SuiteReports module must also be installed and shown only from Settings. It may keep bounded exception class and frame names locally, never exception messages, Logcat or personal contents; no automatic upload. The user previews and chooses whether to share/open GitHub. Do not bind it to the input service. Release asset/signing contract: [docs/RELEASES.md](docs/RELEASES.md).
+sent to the updater. The voluntary SuiteReports module must also be installed and shown only from Settings. It may keep bounded exception class and frame names locally, never exception messages, Logcat or personal contents; no automatic upload. The user previews and chooses whether to share/open GitHub. Do not bind it to the input service. Release asset/signing contract: [RELEASES.md](RELEASES.md).
 Fast static checks: `python3 scripts/check-suite.py`.
 
 
@@ -25,11 +25,7 @@ Fast static checks: `python3 scripts/check-suite.py`.
 | Build | `./gradlew :app:assembleDebug` |
 | Run | `scripts/enable-ime.sh` after a build: installs the APK, enables and selects the keyboard |
 
-Everything runs on the host. Gradle needs JDK 17: `export JAVA_HOME=$(/usr/libexec/java_home -v 17)`.
-The Android SDK lives in `~/Library/Android/sdk` (pointed to by the ignored `local.properties`);
-platforms 36 and 37 and an `android-36 google_apis arm64` emulator image are installed. The
-emulator profile is `medium_phone`; boot it headless with
-`emulator -avd medium_phone -no-window -no-audio -gpu swiftshader_indirect`.
+For the current toolchain and local test commands, see [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## This project specifically
 

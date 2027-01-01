@@ -1,7 +1,7 @@
 # Word lists: where they come from and how to rebuild them
 
 The dictionaries the glide engine and the suggestion strip read (`app/src/main/assets/dictionaries/`).
-Moved here from `CLAUDE.md`, which points to this file; the rules are unchanged.
+See [ENGINE_NOTES.md](ENGINE_NOTES.md) for additional engine conventions. The upstream dictionary rules are retained.
 
 ## Sources
 

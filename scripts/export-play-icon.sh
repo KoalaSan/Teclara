@@ -9,7 +9,8 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SVG_SRC="$ROOT_DIR/docs/assets/logo.svg"
-OUTPUT_PNG="$ROOT_DIR/docs/assets/icon-512.png"
+OUTPUT_PNG="$ROOT_DIR/artifacts/icon-512.png"
+mkdir -p "$(dirname "$OUTPUT_PNG")"
 
 if [[ ! -f "$SVG_SRC" ]]; then
     echo "Error: Source SVG not found at $SVG_SRC" >&2
@@ -51,7 +52,7 @@ elif [[ -n "$CHROME_BIN" ]]; then
     width: 512px;
     height: 512px;
     overflow: hidden;
-    background: #415F91;
+    background: #2E7D5B;
   }
   svg {
     position: absolute;

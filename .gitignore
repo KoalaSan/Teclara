@@ -14,3 +14,14 @@ local.properties
 *.jks
 .kotlin/
 captures/
+
+# Generated release and test artifacts (CI retains them separately)
+artifacts/
+release/
+reports/
+*.apk
+*.aab
+*.p12
+*.pem
+__pycache__/
+*.pyc

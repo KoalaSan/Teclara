@@ -89,5 +89,66 @@ class SuiteTests(unittest.TestCase):
             self.assertNotEqual(0, subprocess.run(cmd + [cert, "v1.0.0"], capture_output=True).returncode)
 
 
+class PublicationTests(unittest.TestCase):
+    def test_local_publication_invariants(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("publication", root / "scripts/check-publication.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            apk = directory / "Teclara-v1.2.0.apk"
+            apk.write_bytes(b"fixture bytes")
+            commit = "c" * 40
+            cert = "d" * 64
+            (directory / "source-commit.txt").write_text(commit)
+            (directory / "update.json").write_text(json.dumps({
+                "packageName": "es.koalasan.teclara", "versionCode": 12,
+                "versionName": "1.2.0", "apkName": apk.name,
+                "sha256": hashlib.sha256(apk.read_bytes()).hexdigest(),
+            }))
+            signature = directory / "signature.txt"
+            signature.write_text(f"Signer #1 certificate SHA-256 digest: {cert}\n")
+            badging = directory / "badging.txt"
+            badging.write_text("package: name='es.koalasan.teclara' versionCode='12' versionName='1.2.0'\n")
+            manifest = mod.verify_local(apk, "v1.2.0", commit, cert, signature, badging)
+            self.assertEqual(12, manifest["versionCode"])
+            with self.assertRaises(ValueError):
+                mod.verify_local(apk, "v1.2.0", commit, "e" * 64, signature, badging)
+            with self.assertRaises(ValueError):
+                mod.verify_local(apk, "v1.2.0", "e" * 40, cert, signature, badging)
+            apk.write_bytes(b"changed")
+            with self.assertRaises(ValueError):
+                mod.verify_local(apk, "v1.2.0", commit, cert, signature, badging)
+
+    def test_remote_publication_ref_and_monotonic_version(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("publication", root / "scripts/check-publication.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        tag = "v1.2.0"
+        commit = "c" * 40
+        manifest = {"versionCode": 12}
+        ref = {"type": "commit", "sha": commit}
+        previous = {"tag_name": "v1.1.0", "assets": [{
+            "name": "update.json", "state": "uploaded",
+            "browser_download_url": "https://github.com/KoalaSan/Teclara/releases/download/v1.1.0/update.json",
+        }]}
+        def api(path, missing=False):
+            if path == f"/git/ref/tags/{tag}":
+                return {"object": ref}
+            if path == f"/releases/tags/{tag}":
+                return None
+            if path == "/releases/latest":
+                return previous
+            self.fail(path)
+        mod.verify_remote(manifest, tag, commit, api, lambda url: {"packageName": "es.koalasan.teclara", "versionCode": 11})
+        with self.assertRaises(ValueError):
+            mod.verify_remote(manifest, tag, commit, api, lambda url: {"packageName": "es.koalasan.teclara", "versionCode": 12})
+        ref["sha"] = "e" * 40
+        with self.assertRaises(ValueError):
+            mod.verify_remote(manifest, tag, commit, api, lambda url: {"packageName": "es.koalasan.teclara", "versionCode": 11})
+
+
 if __name__ == "__main__":
     unittest.main()
