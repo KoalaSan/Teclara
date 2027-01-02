@@ -342,4 +342,13 @@
     <string name="translate_paste">Paste translation</string>
     <string name="translate_same">Choose different languages</string>
     <string name="clipboard_disable">Stop saving</string>
+    <string name="suite_diagnostics_privacy">Diagnostics and privacy</string>
+    <string name="suite_version">Version %1$s · Apache-2.0</string>
+    <string name="suite_maintainer">Teclara maintainer</string>
+    <string name="suite_maintainer_name">Nicolás Rivas (@KoalaSan)</string>
+    <string name="suite_source">Source code on GitHub</string>
+    <string name="suite_original_credits">Original credits and licences</string>
+    <string name="suite_hcboard_credit">Teclara is based on hcboard. Original attribution and third-party licences remain available below.</string>
+    <string name="suite_onboarding_intro">Set up Teclara when you are ready. Keyboard input stays on this device. You can explore settings without activating the keyboard.</string>
+    <string name="suite_onboarding_skip">Explore settings without activating</string>
 </resources>

@@ -3,6 +3,13 @@ package es.koalasan.suite.update
 
 import android.app.Activity
 import android.app.AlertDialog
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import android.content.Intent
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
@@ -12,7 +19,6 @@ import android.provider.Settings
 import androidx.core.content.FileProvider
 import org.json.JSONObject
 import java.io.File
-import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
@@ -21,8 +27,9 @@ import java.util.concurrent.ConcurrentHashMap
 
 /** Public GitHub Releases only. No account, telemetry or access to personal content. */
 object SuiteUpdates {
-    private const val INTERVAL = 6L * 60L * 60L * 1000L
     private const val APK_LIMIT = 256L * 1024L * 1024L
+    private val checking = java.util.Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
+    private var panel by mutableStateOf<Panel?>(null)
     private val busy = java.util.Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
     private val validRepo = Regex("KoalaSan/[A-Za-z0-9._-]+")
     private val safeTag = Regex("v[0-9]+(?:\\.[0-9]+){1,3}")
@@ -30,7 +37,9 @@ object SuiteUpdates {
     private val hex = Regex("[0-9a-f]{64}")
     private val hosts = setOf("api.github.com", "github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com")
 
-    private data class Update(val version: Long, val name: String, val url: URL, val sha: String, val size: Long)
+    internal data class Update(val version: Long, val name: String, val url: URL, val sha: String, val size: Long, val current: String, val notes: String)
+    internal enum class Stage { OFFER, DOWNLOADING, VERIFYING, READY, FAILED }
+    private data class Panel(val activity: Activity, val update: Update, val stage: Stage = Stage.OFFER, val bytes: Long = 0)
     private fun spanish(): Boolean = Locale.getDefault().language == "es"
     private fun txt(es: String, en: String): String = if (spanish()) es else en
 
@@ -42,29 +51,89 @@ object SuiteUpdates {
         val prefs = a.getSharedPreferences("suite_updates", Activity.MODE_PRIVATE)
         val now = System.currentTimeMillis()
         val last = prefs.getLong("last_checked", 0L)
-        if (!manual && now >= last && now - last < INTERVAL) return
-        if (!busy.add(a.packageName)) return
+        if (!UpdatePolicy.shouldCheck(manual, now, last)) return
+        if (busy.contains(a.packageName) || panel != null || !checking.add(a.packageName)) return
         Thread({
             try {
                 val current = installed(a)
-                val update = resolve(repo, a.packageName, version(current))
-                prefs.edit().putLong("last_checked", now).apply()
-                if (update == null) {
-                    if (manual) ui(a) { message(a, txt("Sin actualizaciones", "No updates"), txt("No hay una versión más reciente disponible para esta instalación.", "No newer version is available for this installation.")) }
-                } else if (manual || prefs.getLong("dismissed_version", -1) != update.version) {
-                    ui(a) {
-                        if (!canInstall()) return@ui
-                        AlertDialog.Builder(a).setTitle(txt("Nueva actualización", "Update available"))
-                            .setMessage(txt("Versión ${update.name}. Descárgala e instálala sin salir de la aplicación.", "Version ${update.name}. Download and install it without opening GitHub."))
-                            .setNegativeButton(txt("Más tarde", "Later")) { _, _ -> prefs.edit().putLong("dismissed_version", update.version).apply() }
-                            .setPositiveButton(txt("Descargar", "Download")) { _, _ -> if (canInstall()) download(a, update, canInstall) }
-                            .show()
+                val update = resolve(repo, a.packageName, version(current), current.versionName ?: version(current).toString())
+                ui(a) {
+                    if (!canInstall() || panel != null) return@ui
+                    prefs.edit().putLong("last_checked", now).apply()
+                    if (update == null) {
+                        if (manual) message(a, txt("Sin actualizaciones", "No updates"), txt("No hay una versión más reciente disponible para esta instalación.", "No newer version is available for this installation."))
+                    } else if (UpdatePolicy.shouldPrompt(manual, now, update.version,
+                        prefs.getLong("dismissed_version", -1L), prefs.getLong("dismissed_at", 0L))) {
+                        panel = Panel(a, update)
                     }
                 }
             } catch (_: Exception) {
-                if (manual) ui(a) { message(a, txt("No se pudo comprobar", "Update check failed"), txt("Comprueba tu conexión e inténtalo de nuevo. No se ha modificado la aplicación.", "Check your connection and try again. Your application was not changed.")) }
-            } finally { busy.remove(a.packageName) }
+                if (manual) ui(a) { if (canInstall()) AlertDialog.Builder(a).setTitle(txt("No se pudo comprobar", "Update check failed"))
+                    .setMessage(txt("Comprueba tu conexión e inténtalo de nuevo.", "Check your connection and try again."))
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(txt("Reintentar", "Retry")) { _, _ -> checkNow(a, repo, canInstall) }.show() }
+            } finally { checking.remove(a.packageName) }
         }, "suite-update-check").start()
+    }
+
+    /** Rotation/background never counts as explicitly postponing an update. */
+    @JvmStatic fun detach(activity: Activity) {
+        if (panel?.activity === activity) panel = null
+    }
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Composable fun Host(activity: Activity, canInstall: () -> Boolean) {
+        val value = panel?.takeIf { it.activity === activity } ?: return
+        fun later() {
+            if (panel?.activity !== activity) return
+            activity.getSharedPreferences("suite_updates", Activity.MODE_PRIVATE).edit()
+                .putLong("dismissed_version", value.update.version)
+                .putLong("dismissed_at", System.currentTimeMillis()).apply()
+            panel = null
+        }
+        ModalBottomSheet(onDismissRequest = ::later, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+            UpdateContents(value.update, value.stage, value.bytes, ::later, {
+                if (canInstall()) download(activity, value.update)
+            }, {
+                if (canInstall()) {
+                    panel = null
+                    install(activity, File(activity.cacheDir, "suite-updates/update-${value.update.version}.apk"))
+                }
+            })
+        }
+    }
+
+    @Composable internal fun UpdateContents(update: Update, stage: Stage, bytes: Long, later: () -> Unit, download: () -> Unit, install: () -> Unit) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(txt("Actualización de Teclara", "Teclara update"), style = MaterialTheme.typography.headlineSmall)
+            Text("${update.current} → ${update.name}", style = MaterialTheme.typography.titleLarge)
+            Text(txt("Versión oficial desde GitHub", "Official version from GitHub"), color = MaterialTheme.colorScheme.primary)
+            when(stage) {
+                Stage.OFFER -> {
+                    Text(txt("Tamaño: ${update.size} bytes", "Size: ${update.size} bytes"))
+                    Text(txt("Novedades", "What's new"), style = MaterialTheme.typography.titleMedium)
+                    Text(update.notes.ifBlank { txt("Sin notas de versión.", "No release notes.") })
+                    Button(download, modifier = Modifier.fillMaxWidth()) { Text(txt("Actualizar ahora", "Update now")) }
+                }
+                Stage.DOWNLOADING, Stage.VERIFYING -> {
+                    val percent = UpdatePolicy.percent(bytes, update.size)
+                    Text(if (stage == Stage.VERIFYING) txt("Verificando paquete y firma…", "Verifying package and signer…") else txt("Descargando…", "Downloading…"))
+                    LinearProgressIndicator(progress = { percent / 100f }, modifier = Modifier.fillMaxWidth())
+                    Text("${percent}% · ${bytes.coerceIn(0L, update.size)} / ${update.size} bytes")
+                }
+                Stage.READY -> {
+                    Text(txt("Actualización verificada", "Update verified"), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+                    Text(txt("Paquete, versión y firma comprobados. Android te pedirá confirmar la instalación.", "Package, version and signer verified. Android will ask you to confirm installation."))
+                    Button(install, modifier = Modifier.fillMaxWidth()) { Text(txt("Instalar", "Install")) }
+                }
+                Stage.FAILED -> {
+                    Text(txt("Actualización rechazada", "Update rejected"), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleLarge)
+                    Text(txt("La descarga no pudo verificarse. Tus datos y la aplicación instalada no han cambiado.", "The download could not be verified. Your data and installed app are unchanged."))
+                    Button(download, modifier = Modifier.fillMaxWidth()) { Text(txt("Reintentar", "Retry")) }
+                }
+            }
+            OutlinedButton(later, modifier = Modifier.fillMaxWidth()) { Text(if (stage == Stage.DOWNLOADING || stage == Stage.VERIFYING) txt("Cerrar (descarga en segundo plano)", "Close (download in background)") else txt("Más tarde", "Later")) }
+        }
     }
 
     internal fun validUrl(url: URL): Boolean = url.protocol == "https" && url.userInfo == null && (url.port == -1 || url.port == 443) && url.host.lowercase(Locale.ROOT) in hosts
@@ -106,7 +175,7 @@ object SuiteUpdates {
         } finally { c.disconnect() }
     }
 
-    private fun resolve(repo: String, pkg: String, installedVersion: Long): Update? {
+    private fun resolve(repo: String, pkg: String, installedVersion: Long, currentName: String): Update? {
         val release = readJson(URL("https://api.github.com/repos/$repo/releases/latest"), 1024 * 1024, true) ?: return null
         if (release.optBoolean("draft") || release.optBoolean("prerelease")) return null
         val tag = release.getString("tag_name")
@@ -132,18 +201,20 @@ object SuiteUpdates {
         if (apiDigest.isNotBlank() && apiDigest != "null") require(apiDigest == "sha256:$digest")
         val size = asset.getLong("size")
         require(size in 1..APK_LIMIT)
-        return Update(newVersion, versionName, URL(base + apk), digest, size)
+        return Update(newVersion, versionName, URL(base + apk), digest, size, currentName, release.optString("body").take(3000))
     }
 
-    private fun download(a: Activity, update: Update, canInstall: () -> Boolean) {
+    private fun download(a: Activity, update: Update) {
         if (!busy.add(a.packageName)) return
-        val progress = AlertDialog.Builder(a).setTitle(txt("Descargando actualización", "Downloading update"))
-            .setMessage(txt("Verificando la descarga y su firma…", "Verifying download and signature…")).setCancelable(false).create()
-        progress.show()
+        panel = Panel(a, update, Stage.DOWNLOADING)
+        fun status(stage: Stage, bytes: Long) = ui(a) {
+            if (panel?.activity === a && panel?.update == update) panel = Panel(a, update, stage, bytes)
+        }
         Thread({
             val directory = File(a.cacheDir, "suite-updates").apply { mkdirs() }
             val apk = File(directory, "update-${update.version}.apk")
             val pending = File(directory, "update-${update.version}.part")
+            var success = false
             try {
                 if (!apk.isFile || apk.length() != update.size || sha(apk) != update.sha) {
                     apk.delete(); pending.delete()
@@ -153,10 +224,13 @@ object SuiteUpdates {
                         c.inputStream.use { input -> pending.outputStream().use { out ->
                             val buffer = ByteArray(64 * 1024)
                             var total = 0L
+                            var lastProgress = 0L
                             var n: Int
                             while (input.read(buffer).also { n = it } != -1) {
                                 total += n; require(total <= update.size && total <= APK_LIMIT)
                                 out.write(buffer, 0, n)
+                                val now = android.os.SystemClock.elapsedRealtime()
+                                if (now - lastProgress >= 150 || total == update.size) { status(Stage.DOWNLOADING, total); lastProgress = now }
                             }
                             require(total == update.size)
                         } }
@@ -164,19 +238,12 @@ object SuiteUpdates {
                     require(sha(pending) == update.sha)
                     require(pending.renameTo(apk))
                 }
+                status(Stage.VERIFYING, update.size)
                 verify(a, apk, update.version)
-                ui(a) {
-                    progress.dismiss()
-                    if (!canInstall()) return@ui
-                    AlertDialog.Builder(a).setTitle(txt("Actualización verificada", "Update verified"))
-                        .setMessage(txt("El paquete, versión y firma coinciden. Android te pedirá confirmar la instalación.", "The package, version and signer match. Android will ask you to confirm installation."))
-                        .setNegativeButton(txt("Cancelar", "Cancel"), null)
-                        .setPositiveButton(txt("Instalar", "Install")) { _, _ -> if (canInstall()) install(a, apk) }.show()
-                }
+                success = true
             } catch (_: Exception) {
                 pending.delete(); apk.delete()
-                ui(a) { progress.dismiss(); message(a, txt("Actualización rechazada", "Update rejected"), txt("La descarga no pudo verificarse. La aplicación instalada permanece intacta.", "The download could not be verified. Your installed app remains unchanged.")) }
-            } finally { busy.remove(a.packageName) }
+            } finally { busy.remove(a.packageName); status(if (success) Stage.READY else Stage.FAILED, if (success) update.size else 0L) }
         }, "suite-update-download").start()
     }
 

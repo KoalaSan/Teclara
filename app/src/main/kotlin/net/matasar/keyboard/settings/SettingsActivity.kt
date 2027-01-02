@@ -1,6 +1,16 @@
 package net.matasar.keyboard.settings
 
 import android.content.ClipData
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.ui.res.painterResource
+import net.matasar.keyboard.BuildConfig
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
@@ -88,9 +98,15 @@ class SettingsActivity : ComponentActivity() {
                         checkUpdates = { SuiteUpdates.checkNow(this@SettingsActivity, updateRepo, ::isForegroundForUpdates) },
                         reportProblem = { SuiteReports.show(this@SettingsActivity, updateRepo) },
                     )
+                    SuiteUpdates.Host(this@SettingsActivity, ::isForegroundForUpdates)
                 }
             }
         }
+    }
+
+    override fun onPause() {
+        SuiteUpdates.detach(this)
+        super.onPause()
     }
 
     override fun onResume() {
@@ -114,6 +130,7 @@ fun ThemeChoice.asDarkTheme(): Boolean? = when (this) {
 }
 
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 private fun SettingsScreen(settings: Settings, prefs: Prefs, checkUpdates: () -> Unit, reportProblem: () -> Unit) {
     val scope = rememberCoroutineScope()
     var tryText by remember { mutableStateOf("") }
@@ -133,11 +150,14 @@ private fun SettingsScreen(settings: Settings, prefs: Prefs, checkUpdates: () ->
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineSmall)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Image(painterResource(R.drawable.teclara_nocturne_art), null, modifier = Modifier.size(44.dp))
+            Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineMedium)
+        }
 
-        Section(stringResource(R.string.settings_section_look))
+        SuiteGroup(stringResource(R.string.settings_section_look)) {
         Text(stringResource(R.string.settings_theme), style = MaterialTheme.typography.bodyLarge)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ThemeChoice.entries.forEach { choice ->
                 FilterChip(
                     selected = settings.theme == choice,
@@ -169,7 +189,7 @@ private fun SettingsScreen(settings: Settings, prefs: Prefs, checkUpdates: () ->
             steps = 5,
         )
         Text(stringResource(R.string.settings_board_side), style = MaterialTheme.typography.bodyLarge)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             BoardSide.entries.forEach { side ->
                 FilterChip(
                     selected = settings.phoneBoardSide == side,
@@ -198,7 +218,8 @@ private fun SettingsScreen(settings: Settings, prefs: Prefs, checkUpdates: () ->
         SwitchRow(stringResource(R.string.settings_number_row), settings.numberRow) { scope.launch { prefs.setNumberRow(it) } }
         Text(stringResource(R.string.settings_number_row_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-        Section(stringResource(R.string.settings_section_feel))
+        }
+        SuiteGroup(stringResource(R.string.settings_section_feel)) {
         SwitchRow(stringResource(R.string.settings_haptics), settings.haptics) { scope.launch { prefs.setHaptics(it) } }
         SwitchRow(stringResource(R.string.settings_previews), settings.previews) { scope.launch { prefs.setPreviews(it) } }
         SwitchRow(stringResource(R.string.settings_double_space_period), settings.doubleSpacePeriod) { scope.launch { prefs.setDoubleSpacePeriod(it) } }
@@ -209,9 +230,10 @@ private fun SettingsScreen(settings: Settings, prefs: Prefs, checkUpdates: () ->
             Text(stringResource(R.string.settings_toolbar_open))
         }
 
-        Section(stringResource(R.string.settings_section_wide))
+        }
+        SuiteGroup(stringResource(R.string.settings_section_wide)) {
         Text(stringResource(R.string.settings_split), style = MaterialTheme.typography.bodyLarge)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SplitMode.entries.forEach { mode ->
                 FilterChip(
                     selected = settings.splitKeyboard == mode,
@@ -236,7 +258,8 @@ private fun SettingsScreen(settings: Settings, prefs: Prefs, checkUpdates: () ->
             )
         }
 
-        Section(stringResource(R.string.settings_section_languages))
+        }
+        SuiteGroup(stringResource(R.string.settings_section_languages)) {
         // The list is on its own screen: 21 languages and their options would bury everything below.
         Text(
             Languages.all.filter { it == Languages.english || it.tag in settings.enabledLanguages }.joinToString(", ") { it.nativeName },
@@ -246,7 +269,8 @@ private fun SettingsScreen(settings: Settings, prefs: Prefs, checkUpdates: () ->
             Text(stringResource(R.string.settings_languages_open))
         }
 
-        Section(stringResource(R.string.settings_section_suggestions))
+        }
+        SuiteGroup(stringResource(R.string.settings_section_suggestions)) {
         SwitchRow(stringResource(R.string.settings_suggestions), settings.suggestions) { scope.launch { prefs.setSuggestions(it) } }
         SwitchRow(stringResource(R.string.settings_auto_capitalize), settings.autoCapitalize) { scope.launch { prefs.setAutoCapitalize(it) } }
         SwitchRow(stringResource(R.string.settings_auto_correct), settings.autoCorrect) { scope.launch { prefs.setAutoCorrect(it) } }
@@ -254,22 +278,27 @@ private fun SettingsScreen(settings: Settings, prefs: Prefs, checkUpdates: () ->
             Text(stringResource(R.string.settings_words_open))
         }
 
-        Section(stringResource(R.string.settings_section_glide))
+        }
+        SuiteGroup(stringResource(R.string.settings_section_glide)) {
         SwitchRow(stringResource(R.string.settings_glide), settings.glide) { scope.launch { prefs.setGlide(it) } }
         SwitchRow(stringResource(R.string.settings_glide_trail), settings.glideTrail) { scope.launch { prefs.setGlideTrail(it) } }
 
-        Section(stringResource(R.string.settings_section_developer))
+        }
+        SuiteGroup(stringResource(R.string.settings_section_developer)) {
         SwitchRow(stringResource(R.string.settings_editing_shortcuts), settings.editingShortcuts) { scope.launch { prefs.setEditingShortcuts(it) } }
         SwitchRow(stringResource(R.string.settings_double_tap_lock), settings.doubleTapLock) { scope.launch { prefs.setDoubleTapLock(it) } }
 
-        Section(stringResource(R.string.settings_section_macros))
+        }
+        SuiteGroup(stringResource(R.string.settings_section_macros)) {
         OutlinedButton(onClick = { context.startActivity(MacrosActivity.intent(context)) }) {
             Text(stringResource(R.string.settings_macros_open))
         }
 
-        Section(stringResource(R.string.settings_section_backup))
+        }
+        SuiteGroup(stringResource(R.string.settings_section_backup)) {
         BackupSection(prefs)
 
+        }
         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
         OutlinedTextField(
             value = tryText,
@@ -292,7 +321,7 @@ private fun SettingsScreen(settings: Settings, prefs: Prefs, checkUpdates: () ->
             modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.Password },
         )
 
-        Section(stringResource(R.string.settings_section_diagnostics))
+        SuiteGroup(stringResource(R.string.settings_section_diagnostics)) {
         Text(stringResource(R.string.settings_diagnostics_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         // Hidden until asked for; once shown, the same button copies what is on screen.
         if (!diagnosticsShown) {
@@ -323,7 +352,8 @@ private fun SettingsScreen(settings: Settings, prefs: Prefs, checkUpdates: () ->
             }
         }
 
-        Section(stringResource(R.string.settings_updates_title))
+        }
+        SuiteGroup(stringResource(R.string.settings_updates_title)) {
         Text(
             stringResource(R.string.settings_updates_hint),
             style = MaterialTheme.typography.bodySmall,
@@ -333,17 +363,43 @@ private fun SettingsScreen(settings: Settings, prefs: Prefs, checkUpdates: () ->
             Text(stringResource(R.string.settings_updates_check))
         }
 
-        Section(stringResource(R.string.settings_section_about))
-        OutlinedButton(onClick = reportProblem, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.settings_report_problem))
         }
-        Text(
-            stringResource(R.string.settings_report_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        OutlinedButton(onClick = { context.startActivity(LicencesActivity.intent(context)) }) {
-            Text(stringResource(R.string.licences_title))
+        SuiteGroup(stringResource(R.string.suite_diagnostics_privacy)) {
+            OutlinedButton(onClick = reportProblem, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.settings_report_problem))
+            }
+            Text(stringResource(R.string.settings_report_hint), style = MaterialTheme.typography.bodySmall)
+        }
+        SuiteGroup(stringResource(R.string.settings_section_about)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Image(painterResource(R.drawable.teclara_nocturne_art), null, modifier = Modifier.size(64.dp))
+                Column {
+                    Text("Teclara", style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.suite_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            HorizontalDivider()
+            Text(stringResource(R.string.suite_maintainer), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.suite_maintainer_name), style = MaterialTheme.typography.bodyLarge)
+            OutlinedButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/KoalaSan/Teclara"))) } }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.suite_source))
+            }
+        }
+        SuiteGroup(stringResource(R.string.suite_original_credits)) {
+            Text(stringResource(R.string.suite_hcboard_credit), style = MaterialTheme.typography.bodyMedium)
+            OutlinedButton(onClick = { context.startActivity(LicencesActivity.intent(context)) }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.licences_title))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SuiteGroup(title: String, content: @Composable () -> Unit) {
+    Section(title)
+    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            content()
         }
     }
 }

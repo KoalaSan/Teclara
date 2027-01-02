@@ -309,4 +309,13 @@
     <string name="translate_paste">Pegar traducción</string>
     <string name="translate_same">Elige idiomas diferentes</string>
     <string name="clipboard_disable">Desactivar historial</string>
+    <string name="suite_diagnostics_privacy">Diagnóstico y privacidad</string>
+    <string name="suite_version">Versión %1$s · Apache-2.0</string>
+    <string name="suite_maintainer">Mantenedor de Teclara</string>
+    <string name="suite_maintainer_name">Nicolás Rivas (@KoalaSan)</string>
+    <string name="suite_source">Código fuente en GitHub</string>
+    <string name="suite_original_credits">Créditos y licencias originales</string>
+    <string name="suite_hcboard_credit">Teclara está basada en hcboard. Se conservan las atribuciones originales y las licencias de terceros.</string>
+    <string name="suite_onboarding_intro">Configura Teclara cuando quieras. El texto escrito permanece en tu dispositivo. Puedes explorar los ajustes sin activar el teclado.</string>
+    <string name="suite_onboarding_skip">Explorar ajustes sin activar</string>
 </resources>
