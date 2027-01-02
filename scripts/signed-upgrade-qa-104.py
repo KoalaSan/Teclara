@@ -15,9 +15,9 @@ def tree():
     # A host emulator can show an unrelated Pixel Launcher ANR on startup.
     # Only dismiss that exact Android-owned prompt, never a Teclara ANR.
     if any(n.get('package')=='android' and n.get('text')=="Pixel Launcher isn't responding" for n in root.iter('node')):
-        control=next((n for n in root.iter('node') if n.get('package')=='android' and n.get('text')=='Wait'),None)
+        control=next((n for n in root.iter('node') if n.get('package')=='android' and n.get('text')=='Close app'),None)
         if control is not None:
-            tap(control);print('Waited for unrelated emulator Pixel Launcher ANR',flush=True)
+            tap(control);print('Closed unrelated emulator Pixel Launcher ANR',flush=True)
             adb('shell','rm','-f','/data/local/tmp/teclara-signed.xml')
             adb('shell','uiautomator','dump','/data/local/tmp/teclara-signed.xml')
             root=ET.fromstring(adb('shell','cat','/data/local/tmp/teclara-signed.xml'))
@@ -74,7 +74,17 @@ def active_ime():
     assert IME in adb('shell','ime','list','-s'),'Keyboard disabled'
 def words():
     open_settings()
-    tap(scroll('Custom words'));wait('Custom words',True)
+    scroll('Custom words');time.sleep(1)
+    end=time.monotonic()+25
+    while time.monotonic()<end:
+        root=tree()
+        if any(n.get('package')==PACKAGE and n.get('class')=='android.widget.EditText' for n in root.iter('node')) and 'CustomWordsActivity' in adb('shell','dumpsys','activity','activities'):
+            return
+        target=find(root,'Custom words',True)
+        if target is not None:tap(target)
+        time.sleep(1)
+    save_evidence('words-page-missing')
+    raise RuntimeError('Custom words editor did not open')
 def keyboard_active():
     end=time.monotonic()+12
     while time.monotonic()<end:
