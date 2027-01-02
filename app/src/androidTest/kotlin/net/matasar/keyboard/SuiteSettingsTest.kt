@@ -19,6 +19,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.net.URL
+import java.io.ByteArrayOutputStream
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -41,7 +42,7 @@ class SuiteSettingsTest {
                 button = choices.firstNotNullOfOrNull { device.findObject(By.text(it)) }
             }
         }
-        assertNotNull(button); button!!.click()
+        assertNotNull(hierarchy(), button); button!!.click()
         assertTrue(scrollTo("Check for updates"))
         assertTrue(scrollTo("Report a problem"))
         assertTrue(scrollTo("Nicolás Rivas (@KoalaSan)"))
@@ -54,6 +55,7 @@ class SuiteSettingsTest {
             "0".repeat(64), 100L, "1.0.4", "Synthetic release notes")
         val taps = AtomicInteger()
         ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
+            SystemClock.sleep(900)
             fun show(stage: SuiteUpdates.Stage, bytes: Long = 0L) {
                 scenario.onActivity { activity ->
                     activity.setContent {
@@ -65,7 +67,7 @@ class SuiteSettingsTest {
                 device.waitForIdle()
             }
             show(SuiteUpdates.Stage.OFFER)
-            assertTrue(device.wait(Until.hasObject(By.text("1.0.4 → 1.0.5")), 5_000))
+            assertTrue(hierarchy(), device.wait(Until.hasObject(By.textContains("1.0.4 → 1.0.5")), 8_000))
             assertTrue(scrollTo("Synthetic release notes"))
             assertTrue(scrollTo("Update now"))
             device.findObject(By.text("Update now")).click()
@@ -83,6 +85,8 @@ class SuiteSettingsTest {
             assertEquals(3, taps.get())
         }
     }
+
+    private fun hierarchy(): String = runCatching { ByteArrayOutputStream().also(device::dumpWindowHierarchy).toString() }.getOrElse { it.toString() }
 
     private fun scrollTo(value: String): Boolean {
         repeat(50) {

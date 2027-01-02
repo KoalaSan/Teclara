@@ -34,7 +34,7 @@ jobs:
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
-          script: ./gradlew --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=net.matasar.keyboard.SuiteSettingsTest,net.matasar.keyboard.KeyboardSmokeTest#typesHello,net.matasar.keyboard.KeyboardSmokeTest#foldedGearOpensFullSettingsOnEitherSide
+          script: bash scripts/suite-device-qa.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -42,5 +42,6 @@ jobs:
           path: |
             app/build/outputs/androidTest-results
             app/build/reports/androidTests
+            device-qa/
           if-no-files-found: warn
           retention-days: 7
