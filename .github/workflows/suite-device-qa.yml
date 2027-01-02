@@ -1,5 +1,7 @@
 name: Signed Teclara upgrade QA (isolated branch)
 on:
+  push:
+    branches: [dot/teclara-signed-upgrade-qa-104]
   workflow_dispatch:
     inputs:
       candidate_run:
@@ -20,7 +22,7 @@ jobs:
       - name: Require authorized exact source and completed staging
         env:
           GH_TOKEN: ${{ github.token }}
-          RUN: ${{ inputs.candidate_run }}
+          RUN: ${{ inputs.candidate_run || '53312353554' }}
         run: |
           set -euo pipefail
           [[ "$RUN" =~ ^[0-9]+$ ]]
@@ -28,7 +30,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: release-files
-          run-id: ${{ inputs.candidate_run }}
+          run-id: ${{ inputs.candidate_run || '53312353554' }}
           github-token: ${{ github.token }}
           path: candidate
       - name: Verify actual signed production APKs and exact source metadata
