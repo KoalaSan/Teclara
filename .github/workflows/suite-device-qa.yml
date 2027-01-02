@@ -24,7 +24,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$RUN" =~ ^[0-9]+$ ]]
-          gh api "repos/KoalaSan/Teclara/actions/runs/$RUN" | jq -e '.head_branch=="main" and .conclusion=="success" and (.path==".github/workflows/release.yml" or (.path|startswith(".github/workflows/stage-teclara-1.0.4")))'
+          gh api "repos/KoalaSan/Teclara/actions/runs/$RUN" | jq -e '.head_branch=="main" and .head_sha=="d5491588fe98a983643a102aff458bd96d350d25" and .conclusion=="success" and .path==".github/workflows/release.yml"'
       - uses: actions/download-artifact@v4
         with:
           name: release-files
@@ -39,7 +39,7 @@ jobs:
           curl --retry 3 -fsSL https://github.com/KoalaSan/Teclara/releases/download/v1.0.3/Teclara-v1.0.3.apk -o old.apk
           echo 'd0f39a9baaf55a329c0d1bad78e18d2b0230567a4f8dfc664c72b818e4075f41  old.apk' | sha256sum -c
           (cd candidate && sha256sum -c SHA256SUMS.txt)
-          grep -Fx '4d56416c2dfa3a49e6dfcad9bf4a377ba99dc372' candidate/source-commit.txt
+          grep -Fx 'd5491588fe98a983643a102aff458bd96d350d25' candidate/source-commit.txt
           python - <<'PY'
           import hashlib,json,pathlib
           apk=pathlib.Path('candidate/Teclara-v1.0.4.apk')
