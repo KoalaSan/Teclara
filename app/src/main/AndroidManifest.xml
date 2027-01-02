@@ -54,6 +54,7 @@
 
         <activity
             android:name="net.matasar.keyboard.onboarding.EnableActivity"
+            android:theme="@style/Theme.Teclara.Launch"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

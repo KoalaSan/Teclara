@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- OS-managed cold-start splash only; no artificial delay or IME window change. -->
+    <style name="Theme.Teclara.Launch" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowSplashScreenBackground">#100C14</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/teclara_nocturne_art</item>
+    </style>
+</resources>

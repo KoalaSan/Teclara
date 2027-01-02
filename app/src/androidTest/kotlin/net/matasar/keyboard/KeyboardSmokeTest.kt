@@ -133,7 +133,7 @@ class KeyboardSmokeTest {
         )
         val rightLayout = leftLayout.moveToOtherSide(ToolbarButtonId.SETTINGS)
         val gearName = context.getString(R.string.toolbar_button_settings)
-        val title = context.getString(R.string.settings_title)
+        val title = context.getString(R.string.suite_settings_title)
         fun activityResumed(className: String): Boolean =
             device.executeShellCommand("dumpsys activity activities").lineSequence().any {
                 ("topResumedActivity" in it || "mResumedActivity" in it) && className in it
@@ -260,6 +260,51 @@ class KeyboardSmokeTest {
     fun typesHello() {
         assertEquals(ime, device.executeShellCommand("settings get secure default_input_method").trim())
 
+        // Exercise the real service against a dedicated Android EditText. The previous Settings
+        // window can finish when the stale input connection handles Back after an OTA sheet.
+        // Do not infer input readiness from the global IME shown flag; verify the resumed editor
+        // and a real key node, then preserve the exact text assertion below.
+        device.pressHome()
+        device.waitForIdle()
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        context.startActivity(
+            Intent(context, net.matasar.keyboard.debug.PlainFieldActivity::class.java)
+                .putExtra(
+                    net.matasar.keyboard.debug.PlainFieldActivity.EXTRA_INPUT_TYPE,
+                    android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES,
+                )
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+        )
+        assertTrue("plain editor Activity did not resume", waitUntil(5_000) {
+            device.executeShellCommand("dumpsys activity activities").lineSequence().any {
+                ("topResumedActivity" in it || "mResumedActivity" in it) && "PlainFieldActivity" in it
+            }
+        })
+        assertTrue(device.wait(Until.hasObject(By.clazz("android.widget.EditText")), 5_000))
+        var keyboardReady = false
+        repeat(6) {
+            if (!keyboardReady) {
+                device.findObject(By.clazz("android.widget.EditText"))?.click()
+                keyboardReady = waitForImeNode("h", ignoreCase = true, timeoutMs = 2_000) != null
+            }
+        }
+        assertTrue("IME did not connect to the resumed editor", keyboardReady)
+        // UIAutomator exposes the IME window as active on newer Android; a focused editor
+        // may not appear in its text query. Read the actual resumed platform EditText on
+        // the UI thread, not an IME proxy or an invented typed value.
+        fun actualEditorText(): String? {
+            var value: String? = null
+            InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                val editor = androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+                    .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED)
+                    .filterIsInstance<net.matasar.keyboard.debug.PlainFieldActivity>().singleOrNull()
+                val root = editor?.findViewById<android.view.ViewGroup>(android.R.id.content)
+                value = (root?.getChildAt(0) as? android.widget.EditText)?.text?.toString()
+            }
+            return value
+        }
+        assertTrue("resumed editor has no empty EditText", waitUntil(5_000) { actualEditorText() == "" })
+
         // The window reports shown a moment before it takes touches, so each letter is
         // confirmed in the field before the next; a tap that fell into that gap is retried. The
         // field asks for sentence capitals, so the first letter arrives as a capital on its own.
@@ -270,11 +315,11 @@ class KeyboardSmokeTest {
             repeat(3) {
                 if (landed) return@repeat
                 tapLetter(letter)
-                landed = waitUntil(1_500) { fieldText() == typed.toString() }
+                landed = waitUntil(1_500) { actualEditorText() == typed.toString() }
             }
-            assertTrue("expected '$typed', field holds '${fieldText()}'", landed)
+            assertTrue("expected '$typed', field holds '${actualEditorText()}'", landed)
         }
-        assertEquals("Hello", fieldText())
+        assertEquals("Hello", actualEditorText())
     }
 
     @Test

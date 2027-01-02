@@ -9,6 +9,15 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import net.matasar.keyboard.onboarding.EnableActivity
 import androidx.compose.ui.res.painterResource
 import net.matasar.keyboard.BuildConfig
 import android.os.Build
@@ -97,6 +106,7 @@ class SettingsActivity : ComponentActivity() {
                         prefs = prefs,
                         checkUpdates = { SuiteUpdates.checkNow(this@SettingsActivity, updateRepo, ::isForegroundForUpdates) },
                         reportProblem = { SuiteReports.show(this@SettingsActivity, updateRepo) },
+                        onBack = { finish() },
                     )
                     SuiteUpdates.Host(this@SettingsActivity, ::isForegroundForUpdates)
                 }
@@ -130,8 +140,8 @@ fun ThemeChoice.asDarkTheme(): Boolean? = when (this) {
 }
 
 @Composable
-@OptIn(ExperimentalLayoutApi::class)
-private fun SettingsScreen(settings: Settings, prefs: Prefs, checkUpdates: () -> Unit, reportProblem: () -> Unit) {
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+private fun SettingsScreen(settings: Settings, prefs: Prefs, checkUpdates: () -> Unit, reportProblem: () -> Unit, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var tryText by remember { mutableStateOf("") }
     // Never rememberSaveable: a test password must not outlive the screen.
@@ -142,17 +152,34 @@ private fun SettingsScreen(settings: Settings, prefs: Prefs, checkUpdates: () ->
     val diagnosticsClipLabel = stringResource(R.string.settings_section_diagnostics)
     val diagnosticsCopied = stringResource(R.string.settings_diagnostics_copied)
 
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Column {
+                    Text(stringResource(R.string.suite_settings_title), style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.suite_settings_description), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_arrow_left), stringResource(R.string.suite_settings_back)) } },
+            )
+        },
+    ) { insets ->
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .safeDrawingPadding()
+            .padding(insets)
             .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Image(painterResource(R.drawable.teclara_nocturne_art), null, modifier = Modifier.size(44.dp))
-            Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineMedium)
+        Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Image(painterResource(R.drawable.teclara_nocturne_art), null, modifier = Modifier.size(56.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Teclara", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Text(stringResource(R.string.suite_settings_build, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Text(stringResource(R.string.suite_maintainer_name), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                }
+            }
         }
 
         SuiteGroup(stringResource(R.string.settings_section_look)) {
@@ -321,6 +348,10 @@ private fun SettingsScreen(settings: Settings, prefs: Prefs, checkUpdates: () ->
             modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.Password },
         )
 
+        SuiteGroup(stringResource(R.string.settings_updates_title)) {
+            SuiteNavRow(R.drawable.ic_suite_update, stringResource(R.string.settings_updates_check), stringResource(R.string.settings_updates_hint), checkUpdates)
+
+        }
         SuiteGroup(stringResource(R.string.settings_section_diagnostics)) {
         Text(stringResource(R.string.settings_diagnostics_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         // Hidden until asked for; once shown, the same button copies what is on screen.
@@ -353,22 +384,8 @@ private fun SettingsScreen(settings: Settings, prefs: Prefs, checkUpdates: () ->
         }
 
         }
-        SuiteGroup(stringResource(R.string.settings_updates_title)) {
-        Text(
-            stringResource(R.string.settings_updates_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        OutlinedButton(onClick = checkUpdates) {
-            Text(stringResource(R.string.settings_updates_check))
-        }
-
-        }
         SuiteGroup(stringResource(R.string.suite_diagnostics_privacy)) {
-            OutlinedButton(onClick = reportProblem, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.settings_report_problem))
-            }
-            Text(stringResource(R.string.settings_report_hint), style = MaterialTheme.typography.bodySmall)
+            SuiteNavRow(R.drawable.ic_suite_shield, stringResource(R.string.settings_report_problem), stringResource(R.string.settings_report_hint), reportProblem)
         }
         SuiteGroup(stringResource(R.string.settings_section_about)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -381,6 +398,7 @@ private fun SettingsScreen(settings: Settings, prefs: Prefs, checkUpdates: () ->
             HorizontalDivider()
             Text(stringResource(R.string.suite_maintainer), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.suite_maintainer_name), style = MaterialTheme.typography.bodyLarge)
+            SuiteNavRow(R.drawable.ic_settings, stringResource(R.string.suite_settings_guide), stringResource(R.string.suite_settings_guide_description)) { context.startActivity(EnableActivity.guideIntent(context)) }
             OutlinedButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/KoalaSan/Teclara"))) } }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.suite_source))
             }
@@ -392,12 +410,29 @@ private fun SettingsScreen(settings: Settings, prefs: Prefs, checkUpdates: () ->
             }
         }
     }
+    }
+}
+
+@Composable
+private fun SuiteNavRow(icon: Int, title: String, subtitle: String, onClick: () -> Unit) {
+    Surface(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Surface(Modifier.size(48.dp), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+                Box(contentAlignment = Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer) }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Icon(painterResource(R.drawable.ic_arrow_right), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
 }
 
 @Composable
 private fun SuiteGroup(title: String, content: @Composable () -> Unit) {
     Section(title)
-    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             content()
         }
