@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing v<versionName> tag, already physically tested"
+        description: "v<versionName> (existing exact tag required only for publish=true)"
         required: true
         type: string
       expected_commit:
@@ -33,6 +33,7 @@ jobs:
     env:
       TAG: ${{ inputs.tag }}
       EXPECTED_COMMIT: ${{ inputs.expected_commit }}
+      PUBLISH: ${{ inputs.publish }}
     outputs:
       source: ${{ steps.source.outputs.sha }}
     steps:
@@ -44,17 +45,32 @@ jobs:
           [[ "$EXPECTED_COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Expected full reviewed commit SHA"; exit 1; }
       - uses: actions/checkout@v4
         with:
-          ref: refs/tags/${{ inputs.tag }}
+          ref: ${{ inputs.publish && format('refs/tags/{0}', inputs.tag) || inputs.expected_commit }}
           fetch-depth: 0
           persist-credentials: false
-      - name: Verify tag and source
+      - name: Verify exact source and release selectors
         id: source
         shell: bash
         run: |
           set -euo pipefail
           sha="$(git rev-parse HEAD)"
           test "$sha" = "$EXPECTED_COMMIT"
-          git merge-base --is-ancestor "$sha" origin/main
+          if [[ "$PUBLISH" == true ]]; then
+            # Publication keeps the exact pre-existing tag + main ancestry requirement.
+            test "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$EXPECTED_COMMIT"
+            git merge-base --is-ancestor "$sha" origin/main
+          elif [[ "$PUBLISH" == false ]]; then
+            # Staging only: no tag or Release is created. Source must be current main,
+            # both at dispatch and at checkout, not an arbitrary branch or old revision.
+            test "$GITHUB_SHA" = "$EXPECTED_COMMIT"
+            test "$(git rev-parse origin/main)" = "$EXPECTED_COMMIT"
+          else
+            echo "::error::Invalid publish selector"; exit 1
+          fi
+          version_name="$(sed -nE 's/^[[:space:]]*versionName = "([^"]+)"$/\1/p' app/build.gradle.kts)"
+          version_code="$(sed -nE 's/^[[:space:]]*versionCode = ([0-9]+)$/\1/p' app/build.gradle.kts)"
+          test "$TAG" = "v$version_name"
+          [[ "$version_code" =~ ^[1-9][0-9]*$ ]]
           echo "HCBOARD_COMMIT=$sha" >> "$GITHUB_ENV"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - name: Static suite checks
