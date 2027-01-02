@@ -289,7 +289,21 @@ class KeyboardSmokeTest {
             }
         }
         assertTrue("IME did not connect to the resumed editor", keyboardReady)
-        assertEquals("", fieldText())
+        // UIAutomator exposes the IME window as active on newer Android; a focused editor
+        // may not appear in its text query. Read the actual resumed platform EditText on
+        // the UI thread, not an IME proxy or an invented typed value.
+        fun actualEditorText(): String? {
+            var value: String? = null
+            InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                val editor = androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+                    .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED)
+                    .filterIsInstance<net.matasar.keyboard.debug.PlainFieldActivity>().singleOrNull()
+                val root = editor?.findViewById<android.view.ViewGroup>(android.R.id.content)
+                value = (root?.getChildAt(0) as? android.widget.EditText)?.text?.toString()
+            }
+            return value
+        }
+        assertTrue("resumed editor has no empty EditText", waitUntil(5_000) { actualEditorText() == "" })
 
         // The window reports shown a moment before it takes touches, so each letter is
         // confirmed in the field before the next; a tap that fell into that gap is retried. The
@@ -301,11 +315,11 @@ class KeyboardSmokeTest {
             repeat(3) {
                 if (landed) return@repeat
                 tapLetter(letter)
-                landed = waitUntil(1_500) { fieldText() == typed.toString() }
+                landed = waitUntil(1_500) { actualEditorText() == typed.toString() }
             }
-            assertTrue("expected '$typed', field holds '${fieldText()}'", landed)
+            assertTrue("expected '$typed', field holds '${actualEditorText()}'", landed)
         }
-        assertEquals("Hello", fieldText())
+        assertEquals("Hello", actualEditorText())
     }
 
     @Test
