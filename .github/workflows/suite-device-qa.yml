@@ -1,47 +1,90 @@
-name: Teclara settings and keyboard smoke
+name: Signed Teclara upgrade QA (isolated branch)
 on:
-  pull_request:
   workflow_dispatch:
+    inputs:
+      candidate_run:
+        description: Completed exact main stage-only signing run
+        required: true
+        type: string
 permissions:
   contents: read
+  actions: read
 jobs:
-  emulator:
+  signed-upgrade:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
-      - name: Prepare Android SDK and KVM
+      - name: Require authorized exact source and completed staging
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.candidate_run }}
         run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-37.0' 'build-tools;37.0.0' < /dev/null
+          set -euo pipefail
+          [[ "$RUN" =~ ^[0-9]+$ ]]
+          gh api "repos/KoalaSan/Teclara/actions/runs/$RUN" | jq -e '.head_branch=="main" and .conclusion=="success" and (.path==".github/workflows/release.yml" or (.path|startswith(".github/workflows/stage-teclara-1.0.4")))'
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-files
+          run-id: ${{ inputs.candidate_run }}
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Verify actual signed production APKs and exact source metadata
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'build-tools;37.0.0' < /dev/null
+          mkdir -p reports
+          curl --retry 3 -fsSL https://github.com/KoalaSan/Teclara/releases/download/v1.0.3/Teclara-v1.0.3.apk -o old.apk
+          echo 'd0f39a9baaf55a329c0d1bad78e18d2b0230567a4f8dfc664c72b818e4075f41  old.apk' | sha256sum -c
+          (cd candidate && sha256sum -c SHA256SUMS.txt)
+          grep -Fx '4d56416c2dfa3a49e6dfcad9bf4a377ba99dc372' candidate/source-commit.txt
+          python - <<'PY'
+          import hashlib,json,pathlib
+          apk=pathlib.Path('candidate/Teclara-v1.0.4.apk')
+          m=json.loads(pathlib.Path('candidate/update.json').read_text())
+          assert m==dict(packageName='es.koalasan.teclara',versionCode=5,versionName='1.0.4',apkName=apk.name,sha256=hashlib.sha256(apk.read_bytes()).hexdigest())
+          print(m)
+          PY
+          B="$ANDROID_HOME/build-tools/37.0.0"
+          for name in old.apk candidate/Teclara-v1.0.4.apk; do
+            "$B/apksigner" verify --print-certs "$name" > "reports/$(basename "$name").cert"
+            "$B/aapt2" dump badging "$name" > "reports/$(basename "$name").badging"
+          done
+          grep -F "package: name='es.koalasan.teclara' versionCode='4' versionName='1.0.3'" reports/old.apk.badging
+          grep -F "package: name='es.koalasan.teclara' versionCode='5' versionName='1.0.4'" reports/Teclara-v1.0.4.apk.badging
+          ! grep -F application-debuggable reports/Teclara-v1.0.4.apk.badging
+          diff -u <(grep 'certificate SHA-256 digest' reports/old.apk.cert) <(grep 'certificate SHA-256 digest' reports/Teclara-v1.0.4.apk.cert)
+          "$B/aapt2" dump resources candidate/Teclara-v1.0.4.apk > reports/resources.txt
+          grep -F 'teclara_nocturne' reports/resources.txt
+          grep -F '@KoalaSan' reports/resources.txt
+          grep -i 'hcboard' reports/resources.txt
+          sha256sum candidate/* > reports/digests.txt
+      - name: KVM and clipboard isolation
+        run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           conf="${XDG_CONFIG_HOME:-$HOME/.config}/Android Open Source Project/Emulator.conf"
           mkdir -p "$(dirname "$conf")"; printf '[set]\nclipboardSharing=false\n' > "$conf"
-      - name: Test-only debug APK on disposable API 35 emulator
+      - name: Update real signed production package on disposable emulator
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
           api-level: 35
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          avd-name: teclara-signed-upgrade-ci
+          cores: 4
+          ram-size: 4096M
+          disk-size: 6144M
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
-          script: bash scripts/suite-device-qa.sh
+          script: bash scripts/signed-upgrade-qa-104.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Teclara-device-qa
-          path: |
-            app/build/outputs/androidTest-results
-            app/build/reports/androidTests
-            device-qa/
-          if-no-files-found: warn
+          name: teclara-signed-104-qa
+          path: reports/
           retention-days: 7
