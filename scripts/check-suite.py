@@ -34,7 +34,7 @@ class SuiteTests(unittest.TestCase):
         method = ET.parse(src / "res/xml/method.xml").getroot()
         self.assertEqual("net.matasar.keyboard.settings.SettingsActivity", method.attrib[a + "settingsActivity"])
         calls = [f.relative_to(src).as_posix() for f in (src / "kotlin").rglob("*.kt") if f.name != "SuiteUpdates.kt" and "SuiteUpdates." in f.read_text()]
-        self.assertEqual(["kotlin/net/matasar/keyboard/settings/SettingsActivity.kt"], calls)
+        self.assertEqual({"kotlin/net/matasar/keyboard/settings/SettingsActivity.kt", "kotlin/net/matasar/keyboard/onboarding/EnableActivity.kt"}, set(calls))
         settings_code = (src / "kotlin/net/matasar/keyboard/settings/SettingsActivity.kt").read_text()
         self.assertIn("KoalaSan/Teclara", settings_code)
         self.assertIn("Lifecycle.State.RESUMED", settings_code)

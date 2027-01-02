@@ -1,6 +1,10 @@
 package net.matasar.keyboard.onboarding
 
 import android.content.Context
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.res.painterResource
+import es.koalasan.suite.update.SuiteUpdates
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
@@ -60,10 +64,22 @@ class EnableActivity : ComponentActivity() {
             KeyboardTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     EnableScreen()
+                    SuiteUpdates.Host(this@EnableActivity, ::foreground)
                 }
             }
         }
     }
+    override fun onResume() {
+        super.onResume()
+        SuiteUpdates.attach(this, "KoalaSan/Teclara", ::foreground)
+    }
+
+    override fun onPause() {
+        SuiteUpdates.detach(this)
+        super.onPause()
+    }
+
+    private fun foreground() = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && !isFinishing && !isDestroyed
 }
 
 /** Whether this app's input method is in the user's enabled list. */
@@ -109,7 +125,11 @@ private fun EnableScreen() {
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(stringResource(R.string.enable_title), style = MaterialTheme.typography.headlineSmall)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Image(painterResource(R.drawable.teclara_nocturne_art), null, Modifier.size(64.dp))
+            Text(stringResource(R.string.enable_title), style = MaterialTheme.typography.headlineMedium)
+        }
+        Text(stringResource(R.string.suite_onboarding_intro), style = MaterialTheme.typography.bodyLarge)
 
         StepCard(
             title = stringResource(R.string.enable_step1_title),
@@ -129,13 +149,11 @@ private fun EnableScreen() {
             },
         )
 
-        if (enabled && selected) {
-            Button(
-                onClick = { context.startActivity(Intent(context, SettingsActivity::class.java)) },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.enable_open_settings))
-            }
+        Button(
+            onClick = { context.startActivity(Intent(context, SettingsActivity::class.java)) },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(stringResource(if (enabled && selected) R.string.enable_open_settings else R.string.suite_onboarding_skip))
         }
 
         OutlinedTextField(
