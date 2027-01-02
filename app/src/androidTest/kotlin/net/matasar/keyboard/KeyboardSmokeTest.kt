@@ -133,7 +133,7 @@ class KeyboardSmokeTest {
         )
         val rightLayout = leftLayout.moveToOtherSide(ToolbarButtonId.SETTINGS)
         val gearName = context.getString(R.string.toolbar_button_settings)
-        val title = context.getString(R.string.settings_title)
+        val title = context.getString(R.string.suite_settings_title)
         fun activityResumed(className: String): Boolean =
             device.executeShellCommand("dumpsys activity activities").lineSequence().any {
                 ("topResumedActivity" in it || "mResumedActivity" in it) && className in it

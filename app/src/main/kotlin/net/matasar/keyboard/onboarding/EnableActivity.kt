@@ -25,6 +25,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -56,22 +60,39 @@ private const val PRIVACY_POLICY_URL = "https://github.com/KoalaSan/Teclara/blob
  * choosing it as the current input method, then offers a field to try it in.
  */
 class EnableActivity : ComponentActivity() {
+    companion object {
+        private const val EXTRA_FORCE_GUIDE = "net.matasar.keyboard.FORCE_SETUP_GUIDE"
+        fun guideIntent(context: Context): Intent = Intent(context, EnableActivity::class.java).putExtra(EXTRA_FORCE_GUIDE, true)
+    }
+    private val setupState by lazy { getSharedPreferences("teclara_setup", MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val packageInfo = packageManager.getPackageInfo(packageName, 0)
+        val alreadyInstalled = packageInfo.lastUpdateTime > packageInfo.firstInstallTime ||
+            java.io.File(filesDir, "datastore/settings.preferences_pb").isFile || isImeSelected(this)
+        if (!TeclaraSetupPolicy.shouldShow(setupState.getBoolean("done", false), alreadyInstalled, intent.getBooleanExtra(EXTRA_FORCE_GUIDE, false))) {
+            openSettings()
+            return
+        }
         enableEdgeToEdge()
         setContent {
             KeyboardTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    EnableScreen()
+                    EnableScreen(onContinue = ::openSettings)
                     SuiteUpdates.Host(this@EnableActivity, ::foreground)
                 }
             }
         }
     }
+    private fun openSettings() {
+        setupState.edit().putBoolean("done", true).apply()
+        startActivity(Intent(this, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+        finish()
+    }
     override fun onResume() {
         super.onResume()
-        SuiteUpdates.attach(this, "KoalaSan/Teclara", ::foreground)
+        if (!isFinishing) SuiteUpdates.attach(this, "KoalaSan/Teclara", ::foreground)
     }
 
     override fun onPause() {
@@ -95,7 +116,7 @@ internal fun isImeSelected(context: Context): Boolean {
 }
 
 @Composable
-private fun EnableScreen() {
+private fun EnableScreen(onContinue: () -> Unit) {
     val context = LocalContext.current
     var enabled by remember { mutableStateOf(isImeEnabled(context)) }
     var selected by remember { mutableStateOf(isImeSelected(context)) }
@@ -122,14 +143,18 @@ private fun EnableScreen() {
             .fillMaxSize()
             .safeDrawingPadding()
             .verticalScroll(rememberScrollState())
-            .padding(20.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Image(painterResource(R.drawable.teclara_nocturne_art), null, Modifier.size(64.dp))
-            Text(stringResource(R.string.enable_title), style = MaterialTheme.typography.headlineMedium)
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Surface(Modifier.size(132.dp), shape = RoundedCornerShape(32.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+                Box(contentAlignment = Alignment.Center) {
+                    Image(painterResource(R.drawable.teclara_nocturne_art), null, Modifier.size(112.dp))
+                }
+            }
+            Text(stringResource(R.string.enable_title), style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.suite_onboarding_intro), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Text(stringResource(R.string.suite_onboarding_intro), style = MaterialTheme.typography.bodyLarge)
 
         StepCard(
             title = stringResource(R.string.enable_step1_title),
@@ -150,8 +175,8 @@ private fun EnableScreen() {
         )
 
         Button(
-            onClick = { context.startActivity(Intent(context, SettingsActivity::class.java)) },
-            modifier = Modifier.fillMaxWidth(),
+            onClick = onContinue,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
         ) {
             Text(stringResource(if (enabled && selected) R.string.enable_open_settings else R.string.suite_onboarding_skip))
         }
@@ -178,7 +203,7 @@ private fun EnableScreen() {
 
 @Composable
 private fun StepCard(title: String, body: String, done: Boolean, buttonLabel: String, onClick: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))

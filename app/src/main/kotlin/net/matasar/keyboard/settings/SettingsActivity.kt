@@ -398,7 +398,7 @@ private fun SettingsScreen(settings: Settings, prefs: Prefs, checkUpdates: () ->
             HorizontalDivider()
             Text(stringResource(R.string.suite_maintainer), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.suite_maintainer_name), style = MaterialTheme.typography.bodyLarge)
-            SuiteNavRow(R.drawable.ic_settings, stringResource(R.string.suite_settings_guide), stringResource(R.string.suite_settings_guide_description)) { context.startActivity(Intent(context, EnableActivity::class.java)) }
+            SuiteNavRow(R.drawable.ic_settings, stringResource(R.string.suite_settings_guide), stringResource(R.string.suite_settings_guide_description)) { context.startActivity(EnableActivity.guideIntent(context)) }
             OutlinedButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/KoalaSan/Teclara"))) } }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.suite_source))
             }

@@ -4,6 +4,12 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.os.SystemClock
 import androidx.activity.compose.setContent
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -33,7 +39,7 @@ class SuiteSettingsTest {
         val es = ctx.createConfigurationContext(Configuration(ctx.resources.configuration).apply { setLocale(Locale("es")) })
         assertTrue(es.getString(R.string.suite_onboarding_skip).contains("sin activar"))
         assertTrue(es.getString(R.string.suite_maintainer_name).contains("@KoalaSan"))
-        ctx.startActivity(Intent(ctx, EnableActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        ctx.startActivity(EnableActivity.guideIntent(ctx).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
         val choices = listOf("Explore settings without activating", "Open settings")
         var button = choices.firstNotNullOfOrNull { device.wait(Until.findObject(By.text(it)), 2_000) }
         repeat(5) {
@@ -46,6 +52,10 @@ class SuiteSettingsTest {
         assertNotNull(hierarchy(), button); button!!.click()
         assertTrue(device.wait(Until.hasObject(By.text("Settings")), 8_000))
         capture("settings")
+        assertTrue(ctx.getSharedPreferences("teclara_setup", android.content.Context.MODE_PRIVATE).getBoolean("done", false))
+        ctx.startActivity(Intent(ctx, EnableActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        assertTrue(device.wait(Until.hasObject(By.text("Settings")), 8_000))
+        assertFalse(device.hasObject(By.text("Explore settings without activating")))
         assertTrue(scrollTo("Check for updates"))
         assertTrue(scrollTo("Report a problem"))
         assertTrue(scrollTo("Nicolás Rivas (@KoalaSan)"))
@@ -54,6 +64,7 @@ class SuiteSettingsTest {
         assertTrue(scrollTo("Open-source licences"))
     }
 
+    @OptIn(ExperimentalMaterial3Api::class)
     @Test fun updatePanelShowsActualPresentationAndActions() {
         val update = SuiteUpdates.Update(6L, "1.0.5", URL("https://github.com/KoalaSan/Teclara/releases/download/v1.0.5/Teclara.apk"),
             "0".repeat(64), 100L, "1.0.4", "Synthetic release notes")
@@ -64,7 +75,10 @@ class SuiteSettingsTest {
                 scenario.onActivity { activity ->
                     activity.setContent {
                         KeyboardTheme {
-                            SuiteUpdates.UpdateContents(update, stage, bytes, { taps.incrementAndGet() }, { taps.incrementAndGet() }, { taps.incrementAndGet() })
+                            Surface(Modifier.fillMaxSize()) {}
+                            ModalBottomSheet(onDismissRequest = {}, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+                                SuiteUpdates.UpdateContents(update, stage, bytes, { taps.incrementAndGet() }, { taps.incrementAndGet() }, { taps.incrementAndGet() })
+                            }
                         }
                     }
                 }
@@ -96,21 +110,30 @@ class SuiteSettingsTest {
             assertEquals(3, taps.get())
             scenario.onActivity { activity ->
                 activity.setContent { KeyboardTheme {
-                    SuiteUpdates.CheckContents("1.0.4", SuiteUpdates.CheckStage.CHECKING, {}, {})
+                    Surface(Modifier.fillMaxSize()) {}
+                    ModalBottomSheet(onDismissRequest = {}, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+                        SuiteUpdates.CheckContents("1.0.4", SuiteUpdates.CheckStage.CHECKING, {}, {})
+                    }
                 } }
             }
             assertTrue(scrollTo("Checking for updates"))
             capture("fixture-checking")
             scenario.onActivity { activity ->
                 activity.setContent { KeyboardTheme {
-                    SuiteUpdates.CheckContents("1.0.4", SuiteUpdates.CheckStage.CURRENT, {}, {})
+                    Surface(Modifier.fillMaxSize()) {}
+                    ModalBottomSheet(onDismissRequest = {}, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+                        SuiteUpdates.CheckContents("1.0.4", SuiteUpdates.CheckStage.CURRENT, {}, {})
+                    }
                 } }
             }
             assertTrue(scrollTo("No updates"))
             capture("fixture-current")
             scenario.onActivity { activity ->
                 activity.setContent { KeyboardTheme {
-                    SuiteUpdates.CheckContents("1.0.4", SuiteUpdates.CheckStage.FAILED, {}, { taps.incrementAndGet() })
+                    Surface(Modifier.fillMaxSize()) {}
+                    ModalBottomSheet(onDismissRequest = {}, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+                        SuiteUpdates.CheckContents("1.0.4", SuiteUpdates.CheckStage.FAILED, {}, { taps.incrementAndGet() })
+                    }
                 } }
             }
             assertTrue(scrollTo("Retry"))

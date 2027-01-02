@@ -19,4 +19,5 @@
 
     <!-- The fill screen floats over the app the password is for, as a dialog. -->
     <style name="Theme.Hcboard.Fill" parent="@android:style/Theme.DeviceDefault.Light.Dialog.NoActionBar" />
+    <style name="Theme.Teclara.Launch" parent="@android:style/Theme.Material.Light.NoActionBar" />
 </resources>
