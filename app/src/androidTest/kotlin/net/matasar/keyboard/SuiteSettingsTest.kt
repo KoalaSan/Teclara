@@ -84,13 +84,26 @@ class SuiteSettingsTest {
                 }
                 device.waitForIdle()
             }
+            fun pressAction(label: String, expected: Int) {
+                assertTrue(scrollTo(label))
+                device.waitForIdle()
+                SystemClock.sleep(600) // wait for the sheet to present a touchable frame
+                val action = device.findObject(By.text(label))
+                assertTrue("Action $label was not enabled", action != null && action.isEnabled)
+                action.click()
+                val deadline = SystemClock.uptimeMillis() + 3000
+                while (taps.get() != expected && SystemClock.uptimeMillis() < deadline) {
+                    device.waitForIdle()
+                    SystemClock.sleep(50)
+                }
+                assertEquals("Real UI action $label must fire once", expected, taps.get())
+            }
             show(SuiteUpdates.Stage.OFFER)
             assertTrue(hierarchy(), device.wait(Until.hasObject(By.textContains("1.0.4 → 1.0.5")), 8_000))
             assertTrue(scrollTo("Synthetic release notes"))
             capture("fixture-offer")
             assertTrue(scrollTo("Update now"))
-            device.findObject(By.text("Update now")).click()
-            assertEquals(1, taps.get())
+            pressAction("Update now", 1)
             show(SuiteUpdates.Stage.DOWNLOADING, 50L)
             assertTrue(device.wait(Until.hasObject(By.textContains("50% · 50 / 100 bytes")), 5_000))
             capture("fixture-progress")
@@ -100,14 +113,12 @@ class SuiteSettingsTest {
             show(SuiteUpdates.Stage.FAILED)
             assertTrue(scrollTo("Retry"))
             capture("fixture-error")
-            device.findObject(By.text("Retry")).click()
-            assertEquals(2, taps.get())
+            pressAction("Retry", 2)
             show(SuiteUpdates.Stage.READY, 100L)
             assertTrue(scrollTo("Android will ask you to confirm installation"))
             assertTrue(scrollTo("Install"))
             capture("fixture-ready")
-            device.findObject(By.text("Install")).click()
-            assertEquals(3, taps.get())
+            pressAction("Install", 3)
             scenario.onActivity { activity ->
                 activity.setContent { KeyboardTheme {
                     Surface(Modifier.fillMaxSize()) {}
@@ -138,8 +149,7 @@ class SuiteSettingsTest {
             }
             assertTrue(scrollTo("Retry"))
             capture("fixture-check-failed")
-            device.findObject(By.text("Retry")).click()
-            assertEquals(4, taps.get())
+            pressAction("Retry", 4)
         }
     }
 
@@ -149,6 +159,8 @@ class SuiteSettingsTest {
         val night = c.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         val dir = File(ctx.getExternalFilesDir(null), "suite-settings-evidence").apply { mkdirs() }
         val destination = File(dir, "${if (night) "night" else "day"}-${(c.fontScale * 100).toInt()}-$name.png")
+        device.waitForIdle()
+        SystemClock.sleep(500)
         assertTrue("Screenshot not saved: $destination", device.takeScreenshot(destination))
     }
 
