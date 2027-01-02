@@ -260,6 +260,37 @@ class KeyboardSmokeTest {
     fun typesHello() {
         assertEquals(ime, device.executeShellCommand("settings get secure default_input_method").trim())
 
+        // Exercise the real service against a dedicated Android EditText. The previous Settings
+        // window can finish when the stale input connection handles Back after an OTA sheet.
+        // Do not infer input readiness from the global IME shown flag; verify the resumed editor
+        // and a real key node, then preserve the exact text assertion below.
+        device.pressHome()
+        device.waitForIdle()
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        context.startActivity(
+            Intent(context, net.matasar.keyboard.debug.PlainFieldActivity::class.java)
+                .putExtra(
+                    net.matasar.keyboard.debug.PlainFieldActivity.EXTRA_INPUT_TYPE,
+                    android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES,
+                )
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+        )
+        assertTrue("plain editor Activity did not resume", waitUntil(5_000) {
+            device.executeShellCommand("dumpsys activity activities").lineSequence().any {
+                ("topResumedActivity" in it || "mResumedActivity" in it) && "PlainFieldActivity" in it
+            }
+        })
+        assertTrue(device.wait(Until.hasObject(By.clazz("android.widget.EditText")), 5_000))
+        var keyboardReady = false
+        repeat(6) {
+            if (!keyboardReady) {
+                device.findObject(By.clazz("android.widget.EditText"))?.click()
+                keyboardReady = waitForImeNode("h", ignoreCase = true, timeoutMs = 2_000) != null
+            }
+        }
+        assertTrue("IME did not connect to the resumed editor", keyboardReady)
+        assertEquals("", fieldText())
+
         // The window reports shown a moment before it takes touches, so each letter is
         // confirmed in the field before the next; a tap that fell into that gap is retried. The
         // field asks for sentence capitals, so the first letter arrives as a capital on its own.
