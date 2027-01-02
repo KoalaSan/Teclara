@@ -43,16 +43,25 @@ def wait(value,exact=False,t=20):
         except subprocess.CalledProcessError: pass
         time.sleep(.5)
     save_evidence('failure-ui');raise RuntimeError('Missing UI '+value)
-def scroll(value,limit=24):
+def scroll(value,limit=44):
+    direction=1
+    previous=None
     for _ in range(limit):
         root=tree();n=find(root,value,True)
         if n is not None:return n
+        signature=tuple(label(x) for x in root.iter('node') if x.get('package')==PACKAGE and label(x).strip())
+        # A previous Activity can restore its scroll position; when we hit an edge,
+        # scan the other direction. Short, slow drags avoid skipping whole sections.
+        if signature==previous: direction=-direction
+        previous=signature
         group=next((x for x in root.iter('node') if x.get('package')==PACKAGE and x.get('scrollable')=='true'),None)
         assert group is not None,'No settings scroll container'
         x1,y1,x2,y2=bounds(group)
-        adb('shell','input','swipe',str((x1+x2)//2),str(y2-180),str(y1+int((y2-y1)*.38)),'450')
+        mid=(y1+y2)//2; distance=max(160,(y2-y1)//5)
+        adb('shell','input','swipe',str((x1+x2)//2),str(mid+direction*distance//2),str((x1+x2)//2),str(mid-direction*distance//2),'650')
         time.sleep(.5)
     save_evidence('failure-scroll');raise RuntimeError('Missing setting '+value)
+
 def screenshot(name):Path('reports/'+name+'.png').write_bytes(adb('exec-out','screencap','-p',binary=True))
 def version(expected):
     info=adb('shell','dumpsys','package',PACKAGE)
