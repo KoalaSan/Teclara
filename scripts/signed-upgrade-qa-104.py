@@ -11,7 +11,17 @@ assert any(adb('shell','getprop',key)=='1' for key in ('ro.kernel.qemu','ro.boot
 def tree():
     adb('shell','rm','-f','/data/local/tmp/teclara-signed.xml')
     adb('shell','uiautomator','dump','/data/local/tmp/teclara-signed.xml')
-    return ET.fromstring(adb('shell','cat','/data/local/tmp/teclara-signed.xml'))
+    root=ET.fromstring(adb('shell','cat','/data/local/tmp/teclara-signed.xml'))
+    # A host emulator can show an unrelated Pixel Launcher ANR on startup.
+    # Only dismiss that exact Android-owned prompt, never a Teclara ANR.
+    if any(n.get('package')=='android' and n.get('text')=="Pixel Launcher isn't responding" for n in root.iter('node')):
+        control=next((n for n in root.iter('node') if n.get('package')=='android' and n.get('text')=='Wait'),None)
+        if control is not None:
+            tap(control);print('Waited for unrelated emulator Pixel Launcher ANR',flush=True)
+            adb('shell','rm','-f','/data/local/tmp/teclara-signed.xml')
+            adb('shell','uiautomator','dump','/data/local/tmp/teclara-signed.xml')
+            root=ET.fromstring(adb('shell','cat','/data/local/tmp/teclara-signed.xml'))
+    return root
 def label(n):return (n.get('text') or '')+' '+(n.get('content-desc') or '')
 def find(root,value,exact=False):
     return next((n for n in root.iter('node') if n.get('package')==PACKAGE and (value in [n.get('text'),n.get('content-desc')] if exact else value in label(n))),None)
