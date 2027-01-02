@@ -22,6 +22,7 @@ import java.net.URL
 import java.io.ByteArrayOutputStream
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicInteger
+import java.io.File
 
 @RunWith(AndroidJUnit4::class)
 class SuiteSettingsTest {
@@ -43,9 +44,12 @@ class SuiteSettingsTest {
             }
         }
         assertNotNull(hierarchy(), button); button!!.click()
+        assertTrue(device.wait(Until.hasObject(By.text("Settings")), 8_000))
+        capture("settings")
         assertTrue(scrollTo("Check for updates"))
         assertTrue(scrollTo("Report a problem"))
         assertTrue(scrollTo("Nicolás Rivas (@KoalaSan)"))
+        capture("about")
         assertTrue(scrollTo("Teclara is based on hcboard"))
         assertTrue(scrollTo("Open-source licences"))
     }
@@ -69,21 +73,60 @@ class SuiteSettingsTest {
             show(SuiteUpdates.Stage.OFFER)
             assertTrue(hierarchy(), device.wait(Until.hasObject(By.textContains("1.0.4 → 1.0.5")), 8_000))
             assertTrue(scrollTo("Synthetic release notes"))
+            capture("fixture-offer")
             assertTrue(scrollTo("Update now"))
             device.findObject(By.text("Update now")).click()
             assertEquals(1, taps.get())
             show(SuiteUpdates.Stage.DOWNLOADING, 50L)
             assertTrue(device.wait(Until.hasObject(By.textContains("50% · 50 / 100 bytes")), 5_000))
+            capture("fixture-progress")
+            show(SuiteUpdates.Stage.VERIFYING, 100L)
+            assertTrue(scrollTo("Checking integrity"))
+            capture("fixture-verifying")
             show(SuiteUpdates.Stage.FAILED)
             assertTrue(scrollTo("Retry"))
+            capture("fixture-error")
             device.findObject(By.text("Retry")).click()
             assertEquals(2, taps.get())
             show(SuiteUpdates.Stage.READY, 100L)
             assertTrue(scrollTo("Android will ask you to confirm installation"))
             assertTrue(scrollTo("Install"))
+            capture("fixture-ready")
             device.findObject(By.text("Install")).click()
             assertEquals(3, taps.get())
+            scenario.onActivity { activity ->
+                activity.setContent { KeyboardTheme {
+                    SuiteUpdates.CheckContents("1.0.4", SuiteUpdates.CheckStage.CHECKING, {}, {})
+                } }
+            }
+            assertTrue(scrollTo("Checking for updates"))
+            capture("fixture-checking")
+            scenario.onActivity { activity ->
+                activity.setContent { KeyboardTheme {
+                    SuiteUpdates.CheckContents("1.0.4", SuiteUpdates.CheckStage.CURRENT, {}, {})
+                } }
+            }
+            assertTrue(scrollTo("No updates"))
+            capture("fixture-current")
+            scenario.onActivity { activity ->
+                activity.setContent { KeyboardTheme {
+                    SuiteUpdates.CheckContents("1.0.4", SuiteUpdates.CheckStage.FAILED, {}, { taps.incrementAndGet() })
+                } }
+            }
+            assertTrue(scrollTo("Retry"))
+            capture("fixture-check-failed")
+            device.findObject(By.text("Retry")).click()
+            assertEquals(4, taps.get())
         }
+    }
+
+    private fun capture(name: String) {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val c = ctx.resources.configuration
+        val night = c.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        val dir = File(ctx.getExternalFilesDir(null), "suite-settings-evidence").apply { mkdirs() }
+        val destination = File(dir, "${if (night) "night" else "day"}-${(c.fontScale * 100).toInt()}-$name.png")
+        assertTrue("Screenshot not saved: $destination", device.takeScreenshot(destination))
     }
 
     private fun hierarchy(): String = runCatching { ByteArrayOutputStream().also(device::dumpWindowHierarchy).toString() }.getOrElse { it.toString() }

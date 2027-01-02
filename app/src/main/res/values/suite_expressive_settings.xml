@@ -1,0 +1,8 @@
+<resources>
+    <string name="suite_settings_title">Settings</string>
+    <string name="suite_settings_description">Keyboard preferences and customization</string>
+    <string name="suite_settings_back">Back</string>
+    <string name="suite_settings_build">Version %1$s · build %2$d</string>
+    <string name="suite_settings_guide">Setup and help</string>
+    <string name="suite_settings_guide_description">Revisit the optional keyboard activation guide</string>
+</resources>
